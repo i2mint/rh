@@ -22,7 +22,11 @@ True
 
 Extensions beyond the 0.1 schema, both optional: ``x-scenarios`` (named
 scenarios whose ``set`` overrides a variable's ``dist`` or value) and
-``x-report`` (``outputs``, ``thresholds``, ``sensitivity_of``). Without
+``x-report`` (``outputs``, ``thresholds``, ``sensitivity_of``). A scenario's
+``set`` maps a non-derived variable to a number (a design value or a point
+value) or to ``{dist: ...}`` (only for ``assumption``/``unknown`` variables);
+anything else is an error. Scenarios share one uniform sample, so differences
+between them are never sampling noise. Without
 ``x-scenarios``, ``presets`` (design values only) are used, else one ``base``
 scenario. Needs numpy, scipy and PyYAML (the ``tradeoff`` extra of rh).
 """
@@ -185,6 +189,21 @@ def _scenarios(spec: Mapping) -> dict[str, dict]:
     return {"base": {"label": "base", "set": {}}}
 
 
+def _check_overrides(key, overrides, variables, columns) -> None:
+    """Scenario ``set`` may only name non-derived variables; a ``dist`` override
+    only an ``assumption``/``unknown`` one (the only kinds that are sampled)."""
+    for name, val in overrides.items():
+        if name not in variables:
+            raise ValueError(f"scenario {key!r} sets unknown variable {name!r}")
+        if variables[name].get("kind") == "derived":
+            raise ValueError(f"scenario {key!r} sets derived variable {name!r}")
+        if isinstance(val, Mapping) and "dist" in val and name not in columns:
+            raise ValueError(
+                f"scenario {key!r} gives {name!r} a dist, but its kind "
+                f"{variables[name].get('kind')!r} is not assumption/unknown"
+            )
+
+
 def _order_relations(spec: Mapping) -> list[str]:
     """Targets in dependency order; raises on a cycle (the graph must be acyclic)."""
     rels = spec.get("relations", {})
@@ -325,17 +344,13 @@ def run(
         sc = all_scenarios[key]
         labels[key] = sc.get("label", key)
         overrides = sc.get("set", {})
+        _check_overrides(key, overrides, variables, columns)
         env: dict = {}
         for name, var in variables.items():
             if var.get("kind") == "derived":
                 continue
             val = overrides.get(name, var)
             if isinstance(val, Mapping) and "dist" in val:
-                if name not in columns:
-                    raise ValueError(
-                        f"variable {name!r} has a dist but kind "
-                        f"{var.get('kind')!r} is not assumption/unknown"
-                    )
                 env[name] = from_uniform(uniforms[:, columns[name]], val["dist"])
             elif isinstance(val, Mapping) and "default" in val:
                 env[name] = np.full(n, float(val["default"]))

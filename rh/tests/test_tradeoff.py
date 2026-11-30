@@ -1,0 +1,68 @@
+"""Tests for the headless tradeoff-model runner."""
+
+import pytest
+
+pytest.importorskip("scipy")
+pytest.importorskip("yaml")
+
+import rh
+from rh.tradeoff import evaluate, run
+
+SPEC = {
+    "spec": "tradeoff-model/0.1",
+    "id": "t",
+    "variables": {
+        "a": {"kind": "unknown", "dist": {"lognormal": {"p5": 1, "p95": 100}}},
+        "c": {"kind": "assumption", "dist": {"uniform": {"min": 1, "max": 3}}},
+        "k": {"kind": "design", "default": 2},
+        "y": {"kind": "derived"},
+    },
+    "relations": {"y": {"expr": "a * c * k"}},
+    "x-report": {
+        "outputs": [{"id": "y", "label": "Y"}],
+        "thresholds": [{"id": "y", "at": 20, "label": "Y>=20"}],
+        "sensitivity_of": "y",
+    },
+    "x-scenarios": {
+        "lo": {"label": "Low", "set": {}},
+        "hi": {"label": "High", "set": {"k": 4}},
+    },
+}
+
+
+def test_evaluate_rejects_unsafe():
+    with pytest.raises(ValueError):
+        evaluate("__import__('os').system('x')", {})
+    with pytest.raises(ValueError):
+        evaluate("a.b", {"a": 1})
+
+
+def test_seeded_and_common_random_numbers():
+    r1, r2 = run(SPEC, n=1000, seed=3), run(SPEC, n=1000, seed=3)
+    assert r1.summary() == r2.summary()
+    ratio = r1.samples["hi"]["y"] / r1.samples["lo"]["y"]
+    assert ratio == pytest.approx(2.0)
+
+
+def test_percentiles_match_distribution():
+    r = run(SPEC, n=4000, seed=0)
+    assert r.summary()["lo"]["y"]["p10"] < r.summary()["lo"]["y"]["p50"]
+    assert 0 < r.shares()["lo"]["y >= 20"] < 1
+
+
+def test_variance_shares_pick_wide_input():
+    v = run(SPEC, n=4000, seed=0).variance_shares()["lo"]
+    assert v["a"] > 0.8 > v["c"]
+
+
+def test_markdown_and_package_import():
+    md = run(SPEC, n=200, seed=0).to_markdown()
+    assert "| Low |" in md and "Y>=20" in md
+    assert callable(rh.run)
+
+
+def test_cycle_detected():
+    bad = dict(SPEC, relations={"y": {"expr": "z"}, "z": {"expr": "y"}})
+    bad["variables"] = {**SPEC["variables"], "z": {"kind": "derived"}}
+    with pytest.raises(ValueError, match="cyclic"):
+        run(bad, n=10)

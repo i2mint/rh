@@ -8,4 +8,12 @@ interactive web interfaces with real-time updates.
 
 from .core import MeshBuilder
 
-__all__ = ["MeshBuilder"]
+
+def run(*args, **kwargs):
+    """Run a tradeoff-model/0.1 spec headless; see ``rh.tradeoff.run``."""
+    from .tradeoff import run as _run
+
+    return _run(*args, **kwargs)
+
+
+__all__ = ["MeshBuilder", "run"]

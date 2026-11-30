@@ -35,10 +35,18 @@ dependencies = [
     "config2py",
 ]
 
+[project.scripts]
+rh = "rh.__main__:main"
+
 [project.urls]
 Homepage = "https://github.com/i2mint/rh"
 
 [project.optional-dependencies]
+tradeoff = [
+    "numpy",
+    "scipy",
+    "pyyaml",
+]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=3.0.0",

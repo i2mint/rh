@@ -98,3 +98,11 @@ def test_constraints_feasibility():
     assert 0 < f["lo"]["Budget"] < 1 and f["lo"]["all"] == f["lo"]["Budget"]
     assert f["hi"]["Budget"] < f["lo"]["Budget"]
     assert "Budget" in run(spec, n=100).to_markdown()
+
+
+def test_fn_relation():
+    spec = dict(SPEC, relations={"y": {"fn": "m.f"}})
+    r = run(spec, n=50, functions={"m.f": lambda a, c, k: a + c + k})
+    assert (r.samples["lo"]["y"] == r.samples["lo"]["a"] + r.samples["lo"]["c"] + 2).all()
+    with pytest.raises(ValueError, match="allow_import"):
+        run(spec, n=10)

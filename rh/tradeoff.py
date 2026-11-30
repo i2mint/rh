@@ -226,17 +226,36 @@ def _check_overrides(key, overrides, variables, columns) -> None:
             )
 
 
-def _order_relations(spec: Mapping) -> list[str]:
+def _resolve_fn(ref: str, functions: Mapping | None, allow_import: bool) -> Callable:
+    """Find a ``fn`` relation's callable: ``functions[ref]``, else (only when
+    ``allow_import``) the dotted import path. A spec is data, so importing
+    code it names is opt-in."""
+    if functions and ref in functions:
+        return functions[ref]
+    if not allow_import:
+        raise ValueError(
+            f"relation fn {ref!r} not in `functions`; pass it, or set allow_import=True "
+            "to import the dotted path (runs code the spec names)"
+        )
+    import importlib
+
+    module, _, attr = ref.rpartition(".")
+    return getattr(importlib.import_module(module), attr)
+
+
+def _inputs(rel: Mapping, fns: Mapping) -> set[str]:
+    if "expr" in rel:
+        tree = ast.parse(rel["expr"].replace("^", "**"), mode="eval")
+        return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    import inspect
+
+    return set(inspect.signature(fns[rel["fn"]]).parameters)
+
+
+def _order_relations(spec: Mapping, fns: Mapping) -> list[str]:
     """Targets in dependency order; raises on a cycle (the graph must be acyclic)."""
     rels = spec.get("relations", {})
-    deps = {
-        t: {
-            n.id
-            for n in ast.walk(ast.parse(r["expr"].replace("^", "**"), mode="eval"))
-            if isinstance(n, ast.Name) and n.id in rels
-        }
-        for t, r in rels.items()
-    }
+    deps = {t: _inputs(r, fns) & set(rels) for t, r in rels.items()}
     order: list[str] = []
     done: set[str] = set()
     while len(order) < len(deps):
@@ -366,11 +385,16 @@ def run(
     seed: int = DFLT_SEED,
     *,
     scenarios: Sequence[str] | None = None,
+    functions: Mapping[str, Callable] | None = None,
+    allow_import: bool = False,
 ) -> TradeoffResult:
     """Run a ``tradeoff-model/0.1`` spec headless and return a ``TradeoffResult``.
 
     One seeded Latin-hypercube matrix of uniforms is drawn once and re-mapped
     through each scenario's distributions, so scenarios share random numbers.
+    A relation is ``{expr: ...}`` or ``{fn: "name"}``; the callable (whose argument
+    names are its inputs, and which must work on numpy arrays) comes from
+    ``functions[name]``, or from the dotted path when ``allow_import=True``.
     """
     np, _, qmc = _np()
     spec = load_spec(spec)
@@ -382,7 +406,12 @@ def run(
         if uncertain
         else np.empty((n, 0))
     )
-    order = _order_relations(spec)
+    fns = {
+        r["fn"]: _resolve_fn(r["fn"], functions, allow_import)
+        for r in spec.get("relations", {}).values()
+        if "fn" in r
+    }
+    order = _order_relations(spec, fns)
     all_scenarios = _scenarios(spec)
     chosen = scenarios or list(all_scenarios)
     samples, labels = {}, {}
@@ -407,7 +436,15 @@ def run(
                     f"variable {name!r} has no dist, default or scenario value"
                 )
         for target in order:
-            env[target] = evaluate(spec["relations"][target]["expr"], env) * np.ones(n)
+            rel = spec["relations"][target]
+            if "expr" in rel:
+                val = evaluate(rel["expr"], env)
+            else:
+                f = fns[rel["fn"]]
+                import inspect
+
+                val = f(**{a: env[a] for a in inspect.signature(f).parameters})
+            env[target] = val * np.ones(n)
         samples[key] = env
     return TradeoffResult(spec, samples, n, seed, uncertain, labels)
 

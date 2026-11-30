@@ -66,3 +66,19 @@ def test_cycle_detected():
     bad["variables"] = {**SPEC["variables"], "z": {"kind": "derived"}}
     with pytest.raises(ValueError, match="cyclic"):
         run(bad, n=10)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"nope": 1}, {"y": 3}, {"k": {"dist": {"uniform": {"min": 1, "max": 2}}}}],
+)
+def test_bad_scenario_overrides(bad):
+    spec = dict(SPEC, **{"x-scenarios": {"s": {"set": bad}}})
+    with pytest.raises(ValueError, match="scenario 's'"):
+        run(spec, n=10)
+
+
+def test_scenario_dist_override_changes_distribution():
+    sc = {"s": {"set": {"c": {"dist": {"uniform": {"min": 10, "max": 20}}}}}}
+    r = run(dict(SPEC, **{"x-scenarios": {"base": {}, **sc}}), n=500, seed=1)
+    assert r.samples["s"]["c"].min() >= 10 and r.samples["base"]["c"].max() <= 3

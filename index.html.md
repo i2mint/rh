@@ -290,4 +290,8 @@ This framework embodies the principle that **complexity should be in the impleme
 
 MIT License - see LICENSE file for details.
 
+## Running a tradeoff model headless
+
+`rh.run(spec, n=5000, seed=0)` runs a `tradeoff-model/0.1` spec (a dict or a YAML/JSON path) with no UI: relations are evaluated by a whitelisted `ast` walker (no `eval`), `assumption` and `unknown` variables are drawn from one seeded Latin-hypercube sample (shared across scenarios), and the result gives percentiles, threshold shares and first-order variance shares. From a shell: `rh run model.yaml --n 5000 --seed 1 --format md`. Needs the `tradeoff` extra (numpy, scipy, PyYAML). Optional extensions: `x-scenarios` (per-scenario overrides of a value or `dist`) and `x-report` (`outputs`, `thresholds`, `sensitivity_of`).
+
 <p class="epythet-aggregates">This documentation as a single file: <a href="rh.md">rh.md</a> (Markdown, for agents).</p>

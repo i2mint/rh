@@ -6,6 +6,11 @@ This package provides tools for creating reactive computational meshes where
 variables can have bidirectional dependencies, automatically generating
 interactive web interfaces with real-time updates.
 
+### Functions
+
+| [`run`](#rh.run)(\*args, \*\*kwargs)   | Run a tradeoff-model/0.1 spec headless; see `rh.tradeoff.run`.   |
+|----------------------------------------------------------------------------|------------------------------------------------------------------|
+
 ### Classes
 
 | [`MeshBuilder`](#rh.MeshBuilder)(mesh_spec, functions_spec[, ...])   | Main class for building reactive mesh applications.   |
@@ -62,12 +67,18 @@ Serve the app locally for development.
   * **directory** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Directory to serve (if not provided, uses output_dir logic)
   * **port** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Port to serve on
 
+### rh.run(\*args, \*\*kwargs)
+
+Run a tradeoff-model/0.1 spec headless; see `rh.tradeoff.run`.
+
 ### Modules
 
-| [`core`](rh.core.html.md#module-rh.core)             | Core RH (Reactive Html Framework) module.           |
-|----------------------------------------------------------------------------------|-----------------------------------------------------|
-| [`functions`](rh.functions.html.md#module-rh.functions)   | Functions module for JavaScript function resolution |
-| [`generators`](rh.generators.html.md#module-rh.generators) | Empty module init                                   |
-| [`spec`](rh.spec.html.md#module-rh.spec)             | Spec module for parsing different mesh formats      |
-| [`templates`](rh.templates.html.md#module-rh.templates)   | Templates directory marker                          |
-| [`util`](rh.util.html.md#module-rh.util)             | Utility functions for the RH framework.             |
+| [`conftest`](rh.conftest.html.md#module-rh.conftest)     | Skip doctest collection of modules whose optional dependencies are absent.   |
+|----------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`core`](rh.core.html.md#module-rh.core)             | Core RH (Reactive Html Framework) module.                                    |
+| [`functions`](rh.functions.html.md#module-rh.functions)   | Functions module for JavaScript function resolution                          |
+| [`generators`](rh.generators.html.md#module-rh.generators) | Empty module init                                                            |
+| [`spec`](rh.spec.html.md#module-rh.spec)             | Spec module for parsing different mesh formats                               |
+| [`templates`](rh.templates.html.md#module-rh.templates)   | Templates directory marker                                                   |
+| [`tradeoff`](rh.tradeoff.html.md#module-rh.tradeoff)     | Headless runner for a `tradeoff-model/0.1` spec.                             |
+| [`util`](rh.util.html.md#module-rh.util)             | Utility functions for the RH framework.                                      |

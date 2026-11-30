@@ -4,6 +4,12 @@
 .. automodule:: rh
 
    
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      run
+   
    .. rubric:: Classes
 
    .. autosummary::
@@ -16,9 +22,11 @@
    :toctree:
    :recursive:
 
+   conftest
    core
    functions
    generators
    spec
    templates
+   tradeoff
    util

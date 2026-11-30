@@ -1,0 +1,121 @@
+# rh.tradeoff
+
+Headless runner for a `tradeoff-model/0.1` spec.
+
+Reads a spec (a dict, or a YAML/JSON path), evaluates its relations with a
+whitelisted `ast` walker (never `eval`), draws ONE seeded Latin-hypercube
+sample of uniforms for the `assumption` and `unknown` variables, maps it
+through each variable’s `dist` (common random numbers across scenarios), and
+reports per-output percentiles, threshold shares and first-order variance shares.
+
+```pycon
+>>> spec = {
+...     "spec": "tradeoff-model/0.1", "id": "demo",
+...     "variables": {
+...         "a": {"kind": "unknown", "dist": {"lognormal": {"p5": 1, "p95": 100}}},
+...         "b": {"kind": "fact", "default": 2},
+...         "y": {"kind": "derived"},
+...     },
+...     "relations": {"y": {"expr": "a * b"}},
+...     "x-report": {"outputs": [{"id": "y"}], "thresholds": [{"id": "y", "at": 20}]},
+... }
+>>> result = run(spec, n=500, seed=1)
+>>> sorted(result.summary()["base"]["y"]) == ['p10', 'p50', 'p90']
+True
+```
+
+Extensions beyond the 0.1 schema, both optional: `x-scenarios` (named
+scenarios whose `set` overrides a variable’s `dist` or value) and
+`x-report` (`outputs`, `thresholds`, `sensitivity_of`). Without
+`x-scenarios`, `presets` (design values only) are used, else one `base`
+scenario. Needs numpy, scipy and PyYAML (the `tradeoff` extra of rh).
+
+### Functions
+
+| [`evaluate`](#rh.tradeoff.evaluate)(expr, env)             | Evaluate a whitelisted arithmetic expression over numpy arrays (no `eval`).   |
+|----------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [`from_uniform`](#rh.tradeoff.from_uniform)(u, dist)           | Map uniforms in (0, 1) through one `dist` given by percentiles.               |
+| [`load_spec`](#rh.tradeoff.load_spec)(spec)                 | Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.             |
+| [`render_markdown`](#rh.tradeoff.render_markdown)(result)         | Markdown report: percentile table, threshold shares, variance shares.         |
+| [`run`](#rh.tradeoff.run)(spec[, n, seed, scenarios]) | Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.       |
+
+### Classes
+
+| [`TradeoffResult`](#rh.tradeoff.TradeoffResult)(spec, samples, n, seed, uncertain)   | Samples (`{scenario: {variable: array}}`) plus the spec and run settings.   |
+|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+
+### *class* rh.tradeoff.TradeoffResult(spec, samples, n, seed, uncertain, labels=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Samples (`{scenario: {variable: array}}`) plus the spec and run settings.
+
+#### shares()
+
+`{scenario: {"<id> >= <at>": share of cases clearing it}}`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### summary(percentiles=(10, 50, 90))
+
+`{scenario: {output: {p10: ..., p50: ..., p90: ...}}}`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### variance_shares(output=None, , n_bins=20)
+
+First-order variance shares: `{scenario: {uncertain input: share}}`.
+
+Share of the variance of the output (its log when it is positive
+everywhere) explained by one input alone, as the variance of the
+conditional mean over `n_bins` quantile bins of that input (a
+first-order Sobol estimate; no linearity or product-form assumption).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### rh.tradeoff.evaluate(expr, env)
+
+Evaluate a whitelisted arithmetic expression over numpy arrays (no `eval`).
+
+```pycon
+>>> float(evaluate("max(x, 2) ^ 2 + 1", {"x": 3.0}))
+10.0
+>>> evaluate("__import__('os')", {})
+Traceback (most recent call last):
+...
+ValueError: expression not allowed: ...
+```
+
+### rh.tradeoff.from_uniform(u, dist)
+
+Map uniforms in (0, 1) through one `dist` given by percentiles.
+
+Families: `lognormal` / `normal` (`p5`, `p95`), `uniform` (`min`,
+`max`). Add a family by extending `_FAMILIES`.
+
+### rh.tradeoff.load_spec(spec)
+
+Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### rh.tradeoff.render_markdown(result)
+
+Markdown report: percentile table, threshold shares, variance shares.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### rh.tradeoff.run(spec, n=5000, seed=0, , scenarios=None)
+
+Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.
+
+One seeded Latin-hypercube matrix of uniforms is drawn once and re-mapped
+through each scenario’s distributions, so scenarios share random numbers.
+
+* **Return type:**
+  [`TradeoffResult`](#rh.tradeoff.TradeoffResult)

@@ -205,6 +205,7 @@
   <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="api.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="_autosummary/rh.html">rh</a><input aria-label="Toggle navigation of rh" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.conftest.html">rh.conftest</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.core.html">rh.core</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.functions.html">rh.functions</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="_autosummary/rh.generators.html">rh.generators</a><input aria-label="Toggle navigation of rh.generators" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -213,6 +214,7 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.spec.html">rh.spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.templates.html">rh.templates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.tradeoff.html">rh.tradeoff</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.util.html">rh.util</a></li>
 </ul>
 </li>
@@ -543,13 +545,17 @@ python<span class="w"> </span>persistent_apps_example.py<span class="w">  </span
 <section id="license">
 <h2>License<a class="headerlink" href="#license" title="Link to this heading">¶</a></h2>
 <p>MIT License - see LICENSE file for details.</p>
+</section>
+<section id="running-a-tradeoff-model-headless">
+<h2>Running a tradeoff model headless<a class="headerlink" href="#running-a-tradeoff-model-headless" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">rh.run(spec,</span> <span class="pre">n=5000,</span> <span class="pre">seed=0)</span></code> runs a <code class="docutils literal notranslate"><span class="pre">tradeoff-model/0.1</span></code> spec (a dict or a YAML/JSON path) with no UI: relations are evaluated by a whitelisted <code class="docutils literal notranslate"><span class="pre">ast</span></code> walker (no <code class="docutils literal notranslate"><span class="pre">eval</span></code>), <code class="docutils literal notranslate"><span class="pre">assumption</span></code> and <code class="docutils literal notranslate"><span class="pre">unknown</span></code> variables are drawn from one seeded Latin-hypercube sample (shared across scenarios), and the result gives percentiles, threshold shares and first-order variance shares. From a shell: <code class="docutils literal notranslate"><span class="pre">rh</span> <span class="pre">run</span> <span class="pre">model.yaml</span> <span class="pre">--n</span> <span class="pre">5000</span> <span class="pre">--seed</span> <span class="pre">1</span> <span class="pre">--format</span> <span class="pre">md</span></code>. Needs the <code class="docutils literal notranslate"><span class="pre">tradeoff</span></code> extra (numpy, scipy, PyYAML). Optional extensions: <code class="docutils literal notranslate"><span class="pre">x-scenarios</span></code> (per-scenario overrides of a value or <code class="docutils literal notranslate"><span class="pre">dist</span></code>) and <code class="docutils literal notranslate"><span class="pre">x-report</span></code> (<code class="docutils literal notranslate"><span class="pre">outputs</span></code>, <code class="docutils literal notranslate"><span class="pre">thresholds</span></code>, <code class="docutils literal notranslate"><span class="pre">sensitivity_of</span></code>).</p>
 <p class="epythet-aggregates">This documentation as a single file: <a href="rh.md">rh.md</a> (Markdown, for agents).</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-22 20:09 UTC from <a href="https://github.com/i2mint/rh/commit/258f9acab39ee0a1e25b94fdf6e5100d382feba9">258f9ac</a> (master) · rh 0.0.12 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-30 22:02 UTC from <a href="https://github.com/i2mint/rh/commit/2bf66750343cd121c92deb3217762edfff5d156a">2bf6675</a> (master) · rh 0.0.13 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -613,6 +619,7 @@ python<span class="w"> </span>persistent_apps_example.py<span class="w">  </span
 </ul>
 </li>
 <li><a class="reference internal" href="#license">License</a></li>
+<li><a class="reference internal" href="#running-a-tradeoff-model-headless">Running a tradeoff model headless</a></li>
 </ul>
 </li>
 </ul>
@@ -624,7 +631,7 @@ python<span class="w"> </span>persistent_apps_example.py<span class="w">  </span
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=c249dd19"></script>
+</div><script src="_static/documentation_options.js?v=6b09a97f"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

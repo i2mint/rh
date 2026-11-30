@@ -1,0 +1,22 @@
+rh.tradeoff
+===========
+
+.. automodule:: rh.tradeoff
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      evaluate
+      from_uniform
+      load_spec
+      render_markdown
+      run
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      TradeoffResult
+   

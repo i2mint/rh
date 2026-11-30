@@ -1,4 +1,4 @@
-> built 2026-11-22 20:09 UTC from 258f9ac (master) · rh 0.0.12. Details: build_info.json
+> built 2026-11-30 22:02 UTC from 2bf6675 (master) · rh 0.0.13. Details: build_info.json
 
 # index.html.md
 
@@ -294,7 +294,18 @@ This framework embodies the principle that **complexity should be in the impleme
 
 MIT License - see LICENSE file for details.
 
+## Running a tradeoff model headless
+
+`rh.run(spec, n=5000, seed=0)` runs a `tradeoff-model/0.1` spec (a dict or a YAML/JSON path) with no UI: relations are evaluated by a whitelisted `ast` walker (no `eval`), `assumption` and `unknown` variables are drawn from one seeded Latin-hypercube sample (shared across scenarios), and the result gives percentiles, threshold shares and first-order variance shares. From a shell: `rh run model.yaml --n 5000 --seed 1 --format md`. Needs the `tradeoff` extra (numpy, scipy, PyYAML). Optional extensions: `x-scenarios` (per-scenario overrides of a value or `dist`) and `x-report` (`outputs`, `thresholds`, `sensitivity_of`).
+
 <p class="epythet-aggregates">This documentation as a single file: <a href="rh.md">rh.md</a> (Markdown, for agents).</p>
+
+
+# _autosummary/rh.conftest.html.md
+
+# rh.conftest
+
+Skip doctest collection of modules whose optional dependencies are absent.
 
 
 # _autosummary/rh.core.html.md
@@ -424,6 +435,11 @@ This package provides tools for creating reactive computational meshes where
 variables can have bidirectional dependencies, automatically generating
 interactive web interfaces with real-time updates.
 
+### Functions
+
+| [`run`](_autosummary/rh.html.md#rh.run)(\*args, \*\*kwargs)   | Run a tradeoff-model/0.1 spec headless; see `rh.tradeoff.run`.   |
+|----------------------------------------------------------------------------|------------------------------------------------------------------|
+
 ### Classes
 
 | [`MeshBuilder`](_autosummary/rh.html.md#rh.MeshBuilder)(mesh_spec, functions_spec[, ...])   | Main class for building reactive mesh applications.   |
@@ -480,15 +496,21 @@ Serve the app locally for development.
   * **directory** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Directory to serve (if not provided, uses output_dir logic)
   * **port** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Port to serve on
 
+### rh.run(\*args, \*\*kwargs)
+
+Run a tradeoff-model/0.1 spec headless; see `rh.tradeoff.run`.
+
 ### Modules
 
-| [`core`](_autosummary/rh.core.html.md#module-rh.core)             | Core RH (Reactive Html Framework) module.           |
-|----------------------------------------------------------------------------------|-----------------------------------------------------|
-| [`functions`](_autosummary/rh.functions.html.md#module-rh.functions)   | Functions module for JavaScript function resolution |
-| [`generators`](_autosummary/rh.generators.html.md#module-rh.generators) | Empty module init                                   |
-| [`spec`](_autosummary/rh.spec.html.md#module-rh.spec)             | Spec module for parsing different mesh formats      |
-| [`templates`](_autosummary/rh.templates.html.md#module-rh.templates)   | Templates directory marker                          |
-| [`util`](_autosummary/rh.util.html.md#module-rh.util)             | Utility functions for the RH framework.             |
+| [`conftest`](_autosummary/rh.conftest.html.md#module-rh.conftest)     | Skip doctest collection of modules whose optional dependencies are absent.   |
+|----------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`core`](_autosummary/rh.core.html.md#module-rh.core)             | Core RH (Reactive Html Framework) module.                                    |
+| [`functions`](_autosummary/rh.functions.html.md#module-rh.functions)   | Functions module for JavaScript function resolution                          |
+| [`generators`](_autosummary/rh.generators.html.md#module-rh.generators) | Empty module init                                                            |
+| [`spec`](_autosummary/rh.spec.html.md#module-rh.spec)             | Spec module for parsing different mesh formats                               |
+| [`templates`](_autosummary/rh.templates.html.md#module-rh.templates)   | Templates directory marker                                                   |
+| [`tradeoff`](_autosummary/rh.tradeoff.html.md#module-rh.tradeoff)     | Headless runner for a `tradeoff-model/0.1` spec.                             |
+| [`util`](_autosummary/rh.util.html.md#module-rh.util)             | Utility functions for the RH framework.                                      |
 
 
 # _autosummary/rh.spec.html.md
@@ -503,6 +525,131 @@ Spec module for parsing different mesh formats
 # rh.templates
 
 Templates directory marker
+
+
+# _autosummary/rh.tradeoff.html.md
+
+# rh.tradeoff
+
+Headless runner for a `tradeoff-model/0.1` spec.
+
+Reads a spec (a dict, or a YAML/JSON path), evaluates its relations with a
+whitelisted `ast` walker (never `eval`), draws ONE seeded Latin-hypercube
+sample of uniforms for the `assumption` and `unknown` variables, maps it
+through each variable’s `dist` (common random numbers across scenarios), and
+reports per-output percentiles, threshold shares and first-order variance shares.
+
+```pycon
+>>> spec = {
+...     "spec": "tradeoff-model/0.1", "id": "demo",
+...     "variables": {
+...         "a": {"kind": "unknown", "dist": {"lognormal": {"p5": 1, "p95": 100}}},
+...         "b": {"kind": "fact", "default": 2},
+...         "y": {"kind": "derived"},
+...     },
+...     "relations": {"y": {"expr": "a * b"}},
+...     "x-report": {"outputs": [{"id": "y"}], "thresholds": [{"id": "y", "at": 20}]},
+... }
+>>> result = run(spec, n=500, seed=1)
+>>> sorted(result.summary()["base"]["y"]) == ['p10', 'p50', 'p90']
+True
+```
+
+Extensions beyond the 0.1 schema, both optional: `x-scenarios` (named
+scenarios whose `set` overrides a variable’s `dist` or value) and
+`x-report` (`outputs`, `thresholds`, `sensitivity_of`). Without
+`x-scenarios`, `presets` (design values only) are used, else one `base`
+scenario. Needs numpy, scipy and PyYAML (the `tradeoff` extra of rh).
+
+### Functions
+
+| [`evaluate`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.evaluate)(expr, env)             | Evaluate a whitelisted arithmetic expression over numpy arrays (no `eval`).   |
+|----------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [`from_uniform`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.from_uniform)(u, dist)           | Map uniforms in (0, 1) through one `dist` given by percentiles.               |
+| [`load_spec`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.load_spec)(spec)                 | Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.             |
+| [`render_markdown`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.render_markdown)(result)         | Markdown report: percentile table, threshold shares, variance shares.         |
+| [`run`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.run)(spec[, n, seed, scenarios]) | Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.       |
+
+### Classes
+
+| [`TradeoffResult`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.TradeoffResult)(spec, samples, n, seed, uncertain)   | Samples (`{scenario: {variable: array}}`) plus the spec and run settings.   |
+|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+
+### *class* rh.tradeoff.TradeoffResult(spec, samples, n, seed, uncertain, labels=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Samples (`{scenario: {variable: array}}`) plus the spec and run settings.
+
+#### shares()
+
+`{scenario: {"<id> >= <at>": share of cases clearing it}}`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### summary(percentiles=(10, 50, 90))
+
+`{scenario: {output: {p10: ..., p50: ..., p90: ...}}}`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### variance_shares(output=None, , n_bins=20)
+
+First-order variance shares: `{scenario: {uncertain input: share}}`.
+
+Share of the variance of the output (its log when it is positive
+everywhere) explained by one input alone, as the variance of the
+conditional mean over `n_bins` quantile bins of that input (a
+first-order Sobol estimate; no linearity or product-form assumption).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### rh.tradeoff.evaluate(expr, env)
+
+Evaluate a whitelisted arithmetic expression over numpy arrays (no `eval`).
+
+```pycon
+>>> float(evaluate("max(x, 2) ^ 2 + 1", {"x": 3.0}))
+10.0
+>>> evaluate("__import__('os')", {})
+Traceback (most recent call last):
+...
+ValueError: expression not allowed: ...
+```
+
+### rh.tradeoff.from_uniform(u, dist)
+
+Map uniforms in (0, 1) through one `dist` given by percentiles.
+
+Families: `lognormal` / `normal` (`p5`, `p95`), `uniform` (`min`,
+`max`). Add a family by extending `_FAMILIES`.
+
+### rh.tradeoff.load_spec(spec)
+
+Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### rh.tradeoff.render_markdown(result)
+
+Markdown report: percentile table, threshold shares, variance shares.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### rh.tradeoff.run(spec, n=5000, seed=0, , scenarios=None)
+
+Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.
+
+One seeded Latin-hypercube matrix of uniforms is drawn once and re-mapped
+through each scenario’s distributions, so scenarios share random numbers.
+
+* **Return type:**
+  [`TradeoffResult`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.TradeoffResult)
 
 
 # _autosummary/rh.util.html.md
@@ -573,18 +720,16 @@ Serve a directory using Python’s built-in HTTP server.
 
 # About this build
 
-This documentation was built on **2026-11-22 20:09 UTC** from commit <a href="https://github.com/i2mint/rh/commit/258f9acab39ee0a1e25b94fdf6e5100d382feba9"><code>258f9ac</code></a> on branch <code>master</code>, for **rh 0.0.12** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:02 UTC** from commit <a href="https://github.com/i2mint/rh/commit/2bf66750343cd121c92deb3217762edfff5d156a"><code>2bf6675</code></a> on branch <code>master</code>, for **rh 0.0.13** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.12) is behind the latest release on PyPI (0.0.13): `pip install rh` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/rh/commit/258f9acab39ee0a1e25b94fdf6e5100d382feba9"><code>258f9acab39ee0a1e25b94fdf6e5100d382feba9</code></a> |
+| Commit              | <a href="https://github.com/i2mint/rh/commit/2bf66750343cd121c92deb3217762edfff5d156a"><code>2bf66750343cd121c92deb3217762edfff5d156a</code></a> |
 | Branch              | <code>master</code>                                                                                                                              |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -595,15 +740,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/rh</code>                                                                     |
-| Run          | <a href="https://github.com/i2mint/rh/actions/runs/45064707461">45064707461</a>            |
+| Run          | <a href="https://github.com/i2mint/rh/actions/runs/46522700117">46522700117</a>            |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>258f9acab39ee0a1e25b94fdf6e5100d382feba9</code> (in the history of the built commit) |
+| Event commit | <code>2bf66750343cd121c92deb3217762edfff5d156a</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.25  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -622,14 +767,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/rh/0.0.13/">0.0.13</a>, newer than the documented version (0.0.12).
+Latest release: <a href="https://pypi.org/project/rh/0.0.13/">0.0.13</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 258f9acab39ee0a1e25b94fdf6e5100d382feba9
-pip install "epythet==0.2.23"
+git checkout 2bf66750343cd121c92deb3217762edfff5d156a
+pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

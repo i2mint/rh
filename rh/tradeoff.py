@@ -115,7 +115,9 @@ def evaluate(expr: str, env: Mapping[str, Any]):
             and len(node.ops) == 1
             and type(node.ops[0]) in _CMP_OPS
         ):
-            return _CMP_OPS[type(node.ops[0])](walk(node.left), walk(node.comparators[0]))
+            return _CMP_OPS[type(node.ops[0])](
+                walk(node.left), walk(node.comparators[0])
+            )
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
@@ -223,7 +225,9 @@ class TradeoffResult:
         rep = dict(self.spec.get("x-report") or {})
         if "outputs" not in rep:
             derived = [
-                k for k, v in self.spec["variables"].items() if v.get("kind") == "derived"
+                k
+                for k, v in self.spec["variables"].items()
+                if v.get("kind") == "derived"
             ]
             rep["outputs"] = [{"id": k} for k in derived]
         return rep
@@ -234,7 +238,8 @@ class TradeoffResult:
         return {
             sc: {
                 o["id"]: {
-                    f"p{p:g}": float(np.percentile(env[o["id"]], p)) for p in percentiles
+                    f"p{p:g}": float(np.percentile(env[o["id"]], p))
+                    for p in percentiles
                 }
                 for o in self.report["outputs"]
             }

@@ -26,7 +26,11 @@ True
 
 Extensions beyond the 0.1 schema, both optional: `x-scenarios` (named
 scenarios whose `set` overrides a variable’s `dist` or value) and
-`x-report` (`outputs`, `thresholds`, `sensitivity_of`). Without
+`x-report` (`outputs`, `thresholds`, `sensitivity_of`). A scenario’s
+`set` maps a non-derived variable to a number (a design value or a point
+value) or to `{dist: ...}` (only for `assumption`/`unknown` variables);
+anything else is an error. Scenarios share one uniform sample, so differences
+between them are never sampling noise. Without
 `x-scenarios`, `presets` (design values only) are used, else one `base`
 scenario. Needs numpy, scipy and PyYAML (the `tradeoff` extra of rh).
 

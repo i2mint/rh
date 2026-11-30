@@ -1,4 +1,4 @@
-> built 2026-11-30 22:02 UTC from 2bf6675 (master) · rh 0.0.13. Details: build_info.json
+> built 2026-11-30 22:04 UTC from 37dfd4e (master) · rh 0.0.14. Details: build_info.json
 
 # index.html.md
 
@@ -557,7 +557,11 @@ True
 
 Extensions beyond the 0.1 schema, both optional: `x-scenarios` (named
 scenarios whose `set` overrides a variable’s `dist` or value) and
-`x-report` (`outputs`, `thresholds`, `sensitivity_of`). Without
+`x-report` (`outputs`, `thresholds`, `sensitivity_of`). A scenario’s
+`set` maps a non-derived variable to a number (a design value or a point
+value) or to `{dist: ...}` (only for `assumption`/`unknown` variables);
+anything else is an error. Scenarios share one uniform sample, so differences
+between them are never sampling noise. Without
 `x-scenarios`, `presets` (design values only) are used, else one `base`
 scenario. Needs numpy, scipy and PyYAML (the `tradeoff` extra of rh).
 
@@ -720,7 +724,7 @@ Serve a directory using Python’s built-in HTTP server.
 
 # About this build
 
-This documentation was built on **2026-11-30 22:02 UTC** from commit <a href="https://github.com/i2mint/rh/commit/2bf66750343cd121c92deb3217762edfff5d156a"><code>2bf6675</code></a> on branch <code>master</code>, for **rh 0.0.13** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:04 UTC** from commit <a href="https://github.com/i2mint/rh/commit/37dfd4ef1ef825f4f86947454cf049192d7cf0c2"><code>37dfd4e</code></a> on branch <code>master</code>, for **rh 0.0.14** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -729,7 +733,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/rh/commit/2bf66750343cd121c92deb3217762edfff5d156a"><code>2bf66750343cd121c92deb3217762edfff5d156a</code></a> |
+| Commit              | <a href="https://github.com/i2mint/rh/commit/37dfd4ef1ef825f4f86947454cf049192d7cf0c2"><code>37dfd4ef1ef825f4f86947454cf049192d7cf0c2</code></a> |
 | Branch              | <code>master</code>                                                                                                                              |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -740,9 +744,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/rh</code>                                                                     |
-| Run          | <a href="https://github.com/i2mint/rh/actions/runs/46522700117">46522700117</a>            |
+| Run          | <a href="https://github.com/i2mint/rh/actions/runs/46523155051">46523155051</a>            |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>2bf66750343cd121c92deb3217762edfff5d156a</code> (in the history of the built commit) |
+| Event commit | <code>37dfd4ef1ef825f4f86947454cf049192d7cf0c2</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -767,13 +771,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/rh/0.0.13/">0.0.13</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/rh/0.0.14/">0.0.14</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 2bf66750343cd121c92deb3217762edfff5d156a
+git checkout 37dfd4ef1ef825f4f86947454cf049192d7cf0c2
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

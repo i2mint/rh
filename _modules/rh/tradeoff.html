@@ -274,7 +274,11 @@
 
 <span class="sd">Extensions beyond the 0.1 schema, both optional: ``x-scenarios`` (named</span>
 <span class="sd">scenarios whose ``set`` overrides a variable's ``dist`` or value) and</span>
-<span class="sd">``x-report`` (``outputs``, ``thresholds``, ``sensitivity_of``). Without</span>
+<span class="sd">``x-report`` (``outputs``, ``thresholds``, ``sensitivity_of``). A scenario's</span>
+<span class="sd">``set`` maps a non-derived variable to a number (a design value or a point</span>
+<span class="sd">value) or to ``{dist: ...}`` (only for ``assumption``/``unknown`` variables);</span>
+<span class="sd">anything else is an error. Scenarios share one uniform sample, so differences</span>
+<span class="sd">between them are never sampling noise. Without</span>
 <span class="sd">``x-scenarios``, ``presets`` (design values only) are used, else one ``base``</span>
 <span class="sd">scenario. Needs numpy, scipy and PyYAML (the ``tradeoff`` extra of rh).</span>
 <span class="sd">"""</span>
@@ -369,7 +373,9 @@
             <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ops</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span>
             <span class="ow">and</span> <span class="nb">type</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ops</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">in</span> <span class="n">_CMP_OPS</span>
         <span class="p">):</span>
-            <span class="k">return</span> <span class="n">_CMP_OPS</span><span class="p">[</span><span class="nb">type</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ops</span><span class="p">[</span><span class="mi">0</span><span class="p">])](</span><span class="n">walk</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">),</span> <span class="n">walk</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">comparators</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+            <span class="k">return</span> <span class="n">_CMP_OPS</span><span class="p">[</span><span class="nb">type</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ops</span><span class="p">[</span><span class="mi">0</span><span class="p">])](</span>
+                <span class="n">walk</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">),</span> <span class="n">walk</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">comparators</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Call</span><span class="p">)</span>
             <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">func</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Name</span><span class="p">)</span>
@@ -446,6 +452,21 @@
     <span class="k">return</span> <span class="p">{</span><span class="s2">"base"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="s2">"base"</span><span class="p">,</span> <span class="s2">"set"</span><span class="p">:</span> <span class="p">{}}}</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_overrides</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">overrides</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Scenario ``set`` may only name non-derived variables; a ``dist`` override</span>
+<span class="sd">    only an ``assumption``/``unknown`` one (the only kinds that are sampled)."""</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">overrides</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">variables</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scenario </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> sets unknown variable </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">variables</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"derived"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scenario </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> sets derived variable </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"dist"</span> <span class="ow">in</span> <span class="n">val</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"scenario </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> gives </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> a dist, but its kind "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">variables</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kind'</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> is not assumption/unknown"</span>
+            <span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_order_relations</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Targets in dependency order; raises on a cycle (the graph must be acyclic)."""</span>
     <span class="n">rels</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"relations"</span><span class="p">,</span> <span class="p">{})</span>
@@ -486,7 +507,9 @@
         <span class="n">rep</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"x-report"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
         <span class="k">if</span> <span class="s2">"outputs"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">rep</span><span class="p">:</span>
             <span class="n">derived</span> <span class="o">=</span> <span class="p">[</span>
-                <span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">spec</span><span class="p">[</span><span class="s2">"variables"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"derived"</span>
+                <span class="n">k</span>
+                <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">spec</span><span class="p">[</span><span class="s2">"variables"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"derived"</span>
             <span class="p">]</span>
             <span class="n">rep</span><span class="p">[</span><span class="s2">"outputs"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">k</span><span class="p">}</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">derived</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">rep</span>
@@ -499,7 +522,8 @@
         <span class="k">return</span> <span class="p">{</span>
             <span class="n">sc</span><span class="p">:</span> <span class="p">{</span>
                 <span class="n">o</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span> <span class="p">{</span>
-                    <span class="sa">f</span><span class="s2">"p</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">env</span><span class="p">[</span><span class="n">o</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]],</span> <span class="n">p</span><span class="p">))</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">percentiles</span>
+                    <span class="sa">f</span><span class="s2">"p</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">env</span><span class="p">[</span><span class="n">o</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]],</span> <span class="n">p</span><span class="p">))</span>
+                    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">percentiles</span>
                 <span class="p">}</span>
                 <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">report</span><span class="p">[</span><span class="s2">"outputs"</span><span class="p">]</span>
             <span class="p">}</span>
@@ -600,17 +624,13 @@
         <span class="n">sc</span> <span class="o">=</span> <span class="n">all_scenarios</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
         <span class="n">labels</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
         <span class="n">overrides</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"set"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">_check_overrides</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">overrides</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
         <span class="n">env</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">variables</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">var</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"derived"</span><span class="p">:</span>
                 <span class="k">continue</span>
             <span class="n">val</span> <span class="o">=</span> <span class="n">overrides</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">var</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"dist"</span> <span class="ow">in</span> <span class="n">val</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"variable </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> has a dist but kind "</span>
-                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">var</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kind'</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> is not assumption/unknown"</span>
-                    <span class="p">)</span>
                 <span class="n">env</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">from_uniform</span><span class="p">(</span><span class="n">uniforms</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">[</span><span class="n">name</span><span class="p">]],</span> <span class="n">val</span><span class="p">[</span><span class="s2">"dist"</span><span class="p">])</span>
             <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"default"</span> <span class="ow">in</span> <span class="n">val</span><span class="p">:</span>
                 <span class="n">env</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="s2">"default"</span><span class="p">]))</span>
@@ -713,7 +733,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=6b09a97f"></script>
+</div><script src="../../_static/documentation_options.js?v=832ae8cf"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

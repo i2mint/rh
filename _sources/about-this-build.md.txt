@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-11-30 22:02 UTC** from commit <a href="https://github.com/i2mint/rh/commit/2bf66750343cd121c92deb3217762edfff5d156a"><code>2bf6675</code></a> on branch <code>master</code>, for **rh 0.0.13** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:04 UTC** from commit <a href="https://github.com/i2mint/rh/commit/37dfd4ef1ef825f4f86947454cf049192d7cf0c2"><code>37dfd4e</code></a> on branch <code>master</code>, for **rh 0.0.14** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/rh/commit/2bf66750343cd121c92deb3217762edfff5d156a"><code>2bf66750343cd121c92deb3217762edfff5d156a</code></a> |
+| Commit | <a href="https://github.com/i2mint/rh/commit/37dfd4ef1ef825f4f86947454cf049192d7cf0c2"><code>37dfd4ef1ef825f4f86947454cf049192d7cf0c2</code></a> |
 | Branch | <code>master</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>i2mint/rh</code> |
-| Run | <a href="https://github.com/i2mint/rh/actions/runs/46522700117">46522700117</a> |
+| Run | <a href="https://github.com/i2mint/rh/actions/runs/46523155051">46523155051</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>2bf66750343cd121c92deb3217762edfff5d156a</code> (in the history of the built commit) |
+| Event commit | <code>37dfd4ef1ef825f4f86947454cf049192d7cf0c2</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/rh/0.0.13/">0.0.13</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/rh/0.0.14/">0.0.14</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 2bf66750343cd121c92deb3217762edfff5d156a
+git checkout 37dfd4ef1ef825f4f86947454cf049192d7cf0c2
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

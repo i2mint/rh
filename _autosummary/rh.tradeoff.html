@@ -283,7 +283,11 @@ reports per-output percentiles, threshold shares and first-order variance shares
 </div>
 <p>Extensions beyond the 0.1 schema, both optional: <code class="docutils literal notranslate"><span class="pre">x-scenarios</span></code> (named
 scenarios whose <code class="docutils literal notranslate"><span class="pre">set</span></code> overrides a variable’s <code class="docutils literal notranslate"><span class="pre">dist</span></code> or value) and
-<code class="docutils literal notranslate"><span class="pre">x-report</span></code> (<code class="docutils literal notranslate"><span class="pre">outputs</span></code>, <code class="docutils literal notranslate"><span class="pre">thresholds</span></code>, <code class="docutils literal notranslate"><span class="pre">sensitivity_of</span></code>). Without
+<code class="docutils literal notranslate"><span class="pre">x-report</span></code> (<code class="docutils literal notranslate"><span class="pre">outputs</span></code>, <code class="docutils literal notranslate"><span class="pre">thresholds</span></code>, <code class="docutils literal notranslate"><span class="pre">sensitivity_of</span></code>). A scenario’s
+<code class="docutils literal notranslate"><span class="pre">set</span></code> maps a non-derived variable to a number (a design value or a point
+value) or to <code class="docutils literal notranslate"><span class="pre">{dist:</span> <span class="pre">...}</span></code> (only for <code class="docutils literal notranslate"><span class="pre">assumption</span></code>/<code class="docutils literal notranslate"><span class="pre">unknown</span></code> variables);
+anything else is an error. Scenarios share one uniform sample, so differences
+between them are never sampling noise. Without
 <code class="docutils literal notranslate"><span class="pre">x-scenarios</span></code>, <code class="docutils literal notranslate"><span class="pre">presets</span></code> (design values only) are used, else one <code class="docutils literal notranslate"><span class="pre">base</span></code>
 scenario. Needs numpy, scipy and PyYAML (the <code class="docutils literal notranslate"><span class="pre">tradeoff</span></code> extra of rh).</p>
 <p class="rubric">Functions</p>
@@ -501,7 +505,7 @@ through each scenario’s distributions, so scenarios share random numbers.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=6b09a97f"></script>
+</div><script src="../_static/documentation_options.js?v=832ae8cf"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

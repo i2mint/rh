@@ -82,3 +82,19 @@ def test_scenario_dist_override_changes_distribution():
     sc = {"s": {"set": {"c": {"dist": {"uniform": {"min": 10, "max": 20}}}}}}
     r = run(dict(SPEC, **{"x-scenarios": {"base": {}, **sc}}), n=500, seed=1)
     assert r.samples["s"]["c"].min() >= 10 and r.samples["base"]["c"].max() <= 3
+
+
+def test_beta_percentiles():
+    from rh.tradeoff import from_uniform
+    import numpy as np
+
+    x = from_uniform(np.array([0.05, 0.95]), {"beta": {"p5": 0.1, "p95": 0.6}})
+    assert x == pytest.approx([0.1, 0.6], abs=1e-4)
+
+
+def test_constraints_feasibility():
+    spec = dict(SPEC, constraints=[{"expr": "y <= 20", "label": "Budget"}])
+    f = run(spec, n=1000, seed=0).feasibility()
+    assert 0 < f["lo"]["Budget"] < 1 and f["lo"]["all"] == f["lo"]["Budget"]
+    assert f["hi"]["Budget"] < f["lo"]["Budget"]
+    assert "Budget" in run(spec, n=100).to_markdown()

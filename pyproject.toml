@@ -53,6 +53,9 @@ dev = [
 ]
 test = [
     "pytest>=7.0.0",
+    "numpy",
+    "scipy",
+    "pyyaml",
 ]
 docs = []
 

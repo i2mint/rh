@@ -306,7 +306,9 @@ class TradeoffResult:
         out = {}
         for sc, env in self.samples.items():
             ok = {
-                c.get("label", c["expr"]): np.asarray(evaluate(c["expr"], env), dtype=bool)
+                c.get("label", c["expr"]): np.asarray(
+                    evaluate(c["expr"], env), dtype=bool
+                )
                 for c in cons
             }
             row = {k: float(v.mean()) for k, v in ok.items()}

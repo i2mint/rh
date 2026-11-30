@@ -330,6 +330,18 @@ scenario. Needs numpy, scipy and PyYAML (the <code class="docutils literal notra
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="rh.tradeoff.TradeoffResult.feasibility">
+<span class="sig-name descname"><span class="pre">feasibility</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#TradeoffResult.feasibility"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.TradeoffResult.feasibility" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{scenario:</span> <span class="pre">{constraint</span> <span class="pre">label:</span> <span class="pre">share</span> <span class="pre">of</span> <span class="pre">cases</span> <span class="pre">satisfying</span> <span class="pre">it,</span> <span class="pre">&quot;all&quot;:</span> <span class="pre">...}}</span></code>.</p>
+<p>Reads the spec’s <code class="docutils literal notranslate"><span class="pre">constraints</span></code> (<code class="docutils literal notranslate"><span class="pre">{expr,</span> <span class="pre">label}</span></code>, <code class="docutils literal notranslate"><span class="pre">expr</span></code> a comparison).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="rh.tradeoff.TradeoffResult.shares">
 <span class="sig-name descname"><span class="pre">shares</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#TradeoffResult.shares"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.TradeoffResult.shares" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">{scenario:</span> <span class="pre">{&quot;&lt;id&gt;</span> <span class="pre">&gt;=</span> <span class="pre">&lt;at&gt;&quot;:</span> <span class="pre">share</span> <span class="pre">of</span> <span class="pre">cases</span> <span class="pre">clearing</span> <span class="pre">it}}</span></code>.</p>
@@ -388,7 +400,7 @@ first-order Sobol estimate; no linearity or product-form assumption).</p>
 <dt class="sig sig-object py" id="rh.tradeoff.from_uniform">
 <span class="sig-prename descclassname"><span class="pre">rh.tradeoff.</span></span><span class="sig-name descname"><span class="pre">from_uniform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">u</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dist</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#from_uniform"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.from_uniform" title="Link to this definition">¶</a></dt>
 <dd><p>Map uniforms in (0, 1) through one <code class="docutils literal notranslate"><span class="pre">dist</span></code> given by percentiles.</p>
-<p>Families: <code class="docutils literal notranslate"><span class="pre">lognormal</span></code> / <code class="docutils literal notranslate"><span class="pre">normal</span></code> (<code class="docutils literal notranslate"><span class="pre">p5</span></code>, <code class="docutils literal notranslate"><span class="pre">p95</span></code>), <code class="docutils literal notranslate"><span class="pre">uniform</span></code> (<code class="docutils literal notranslate"><span class="pre">min</span></code>,
+<p>Families: <code class="docutils literal notranslate"><span class="pre">lognormal</span></code> / <code class="docutils literal notranslate"><span class="pre">normal</span></code> / <code class="docutils literal notranslate"><span class="pre">beta</span></code> (<code class="docutils literal notranslate"><span class="pre">p5</span></code>, <code class="docutils literal notranslate"><span class="pre">p95</span></code>), <code class="docutils literal notranslate"><span class="pre">uniform</span></code> (<code class="docutils literal notranslate"><span class="pre">min</span></code>,
 <code class="docutils literal notranslate"><span class="pre">max</span></code>). Add a family by extending <code class="docutils literal notranslate"><span class="pre">_FAMILIES</span></code>.</p>
 <dl class="field-list simple">
 </dl>
@@ -484,6 +496,7 @@ through each scenario’s distributions, so scenarios share random numbers.</p>
             <ul>
 <li><a class="reference internal" href="#">rh.tradeoff</a><ul>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult"><code class="docutils literal notranslate"><span class="pre">TradeoffResult</span></code></a><ul>
+<li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.feasibility"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.feasibility()</span></code></a></li>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.shares"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.shares()</span></code></a></li>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.summary"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.summary()</span></code></a></li>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.variance_shares"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.variance_shares()</span></code></a></li>
@@ -505,7 +518,7 @@ through each scenario’s distributions, so scenarios share random numbers.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=832ae8cf"></script>
+</div><script src="../_static/documentation_options.js?v=2a6a9ca9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

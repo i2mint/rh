@@ -54,6 +54,15 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Samples (`{scenario: {variable: array}}`) plus the spec and run settings.
 
+#### feasibility()
+
+`{scenario: {constraint label: share of cases satisfying it, "all": ...}}`.
+
+Reads the spec’s `constraints` (`{expr, label}`, `expr` a comparison).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 #### shares()
 
 `{scenario: {"<id> >= <at>": share of cases clearing it}}`.
@@ -97,7 +106,7 @@ ValueError: expression not allowed: ...
 
 Map uniforms in (0, 1) through one `dist` given by percentiles.
 
-Families: `lognormal` / `normal` (`p5`, `p95`), `uniform` (`min`,
+Families: `lognormal` / `normal` / `beta` (`p5`, `p95`), `uniform` (`min`,
 `max`). Add a family by extending `_FAMILIES`.
 
 ### rh.tradeoff.load_spec(spec)

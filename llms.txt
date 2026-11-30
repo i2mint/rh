@@ -17,7 +17,7 @@
 - [rh.templates](_autosummary/rh.templates.html.md): Templates directory marker
 - [rh.tradeoff](_autosummary/rh.tradeoff.html.md): Headless runner for a &#96;tradeoff-model/0.1&#96; spec.
 - [rh.util](_autosummary/rh.util.html.md): Utility functions for the RH framework.
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-30 22:04 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-30 22:07 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
 
 ## Optional
 

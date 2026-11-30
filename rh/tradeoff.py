@@ -137,7 +137,7 @@ def evaluate(expr: str, env: Mapping[str, Any]):
 def from_uniform(u, dist: Mapping[str, Mapping[str, float]]):
     """Map uniforms in (0, 1) through one ``dist`` given by percentiles.
 
-    Families: ``lognormal`` / ``normal`` (``p5``, ``p95``), ``uniform`` (``min``,
+    Families: ``lognormal`` / ``normal`` / ``beta`` (``p5``, ``p95``), ``uniform`` (``min``,
     ``max``). Add a family by extending ``_FAMILIES``.
     """
     ((family, params),) = dist.items()
@@ -161,12 +161,32 @@ def _normal(u, p):
     ) * norm.ppf(u)
 
 
+def _beta(u, p):
+    """Beta on (0, 1) whose 5th and 95th percentiles are ``p5`` and ``p95``."""
+    np, _, _ = _np()
+    from scipy.optimize import least_squares
+    from scipy.stats import beta
+
+    lo, hi = p["p5"], p["p95"]
+    if not 0 < lo < hi < 1:
+        raise ValueError(f"beta needs 0 < p5 < p95 < 1, got {lo}, {hi}")
+
+    def resid(theta):
+        a, b = np.exp(theta)
+        return beta.ppf([0.05, 0.95], a, b) - [lo, hi]
+
+    fit = least_squares(resid, x0=[0.0, 0.0])
+    if np.max(np.abs(fit.fun)) > 1e-6:
+        raise ValueError(f"could not fit a beta to p5={lo}, p95={hi}")
+    return beta.ppf(u, *np.exp(fit.x))
+
+
 def _uniform(u, p):
     return p["min"] + (p["max"] - p["min"]) * u
 
 
 _FAMILIES: dict[str, Callable] = {
-    "lognormal": _lognormal, "normal": _normal, "uniform": _uniform,
+    "lognormal": _lognormal, "normal": _normal, "uniform": _uniform, "beta": _beta,
 }  # fmt: skip
 
 
@@ -275,6 +295,25 @@ class TradeoffResult:
             }
             for sc, env in self.samples.items()
         }
+
+    def feasibility(self) -> dict:
+        """``{scenario: {constraint label: share of cases satisfying it, "all": ...}}``.
+
+        Reads the spec's ``constraints`` (``{expr, label}``, ``expr`` a comparison).
+        """
+        np, _, _ = _np()
+        cons = self.spec.get("constraints", [])
+        out = {}
+        for sc, env in self.samples.items():
+            ok = {
+                c.get("label", c["expr"]): np.asarray(evaluate(c["expr"], env), dtype=bool)
+                for c in cons
+            }
+            row = {k: float(v.mean()) for k, v in ok.items()}
+            if ok:
+                row["all"] = float(np.logical_and.reduce(list(ok.values())).mean())
+            out[sc] = row
+        return out
 
     def variance_shares(
         self, output: str | None = None, *, n_bins: int = DFLT_N_BINS
@@ -408,6 +447,18 @@ def render_markdown(result: TradeoffResult) -> str:
             lines.append(
                 f"| {result.labels[sc]} | "
                 + " | ".join(f"{100 * shares[sc][t]:.0f}%" for t in thr)
+                + " |"
+            )
+    feas = result.feasibility()
+    cols = list(next(iter(feas.values()), {}))
+    if cols:
+        lines += ["", "Share of simulated cases satisfying each constraint:", ""]
+        lines += ["| Scenario | " + " | ".join(cols) + " |"]
+        lines += ["|" + "---|" * (1 + len(cols))]
+        for sc in feas:
+            lines.append(
+                f"| {result.labels[sc]} | "
+                + " | ".join(f"{100 * feas[sc][c]:.0f}%" for c in cols)
                 + " |"
             )
     if result.uncertain:

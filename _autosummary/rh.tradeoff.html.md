@@ -36,12 +36,12 @@ scenario. Needs numpy, scipy and PyYAML (the `tradeoff` extra of rh).
 
 ### Functions
 
-| [`evaluate`](#rh.tradeoff.evaluate)(expr, env)             | Evaluate a whitelisted arithmetic expression over numpy arrays (no `eval`).   |
-|----------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [`from_uniform`](#rh.tradeoff.from_uniform)(u, dist)           | Map uniforms in (0, 1) through one `dist` given by percentiles.               |
-| [`load_spec`](#rh.tradeoff.load_spec)(spec)                 | Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.             |
-| [`render_markdown`](#rh.tradeoff.render_markdown)(result)         | Markdown report: percentile table, threshold shares, variance shares.         |
-| [`run`](#rh.tradeoff.run)(spec[, n, seed, scenarios]) | Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.       |
+| [`evaluate`](#rh.tradeoff.evaluate)(expr, env)                             | Evaluate a whitelisted arithmetic expression over numpy arrays (no `eval`).   |
+|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [`from_uniform`](#rh.tradeoff.from_uniform)(u, dist)                           | Map uniforms in (0, 1) through one `dist` given by percentiles.               |
+| [`load_spec`](#rh.tradeoff.load_spec)(spec)                                 | Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.             |
+| [`render_markdown`](#rh.tradeoff.render_markdown)(result)                         | Markdown report: percentile table, threshold shares, variance shares.         |
+| [`run`](#rh.tradeoff.run)(spec[, n, seed, scenarios, functions, ...]) | Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.       |
 
 ### Classes
 
@@ -123,12 +123,15 @@ Markdown report: percentile table, threshold shares, variance shares.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### rh.tradeoff.run(spec, n=5000, seed=0, , scenarios=None)
+### rh.tradeoff.run(spec, n=5000, seed=0, , scenarios=None, functions=None, allow_import=False)
 
 Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.
 
 One seeded Latin-hypercube matrix of uniforms is drawn once and re-mapped
 through each scenario’s distributions, so scenarios share random numbers.
+A relation is `{expr: ...}` or `{fn: "name"}`; the callable (whose argument
+names are its inputs, and which must work on numpy arrays) comes from
+`functions[name]`, or from the dotted path when `allow_import=True`.
 
 * **Return type:**
   [`TradeoffResult`](#rh.tradeoff.TradeoffResult)

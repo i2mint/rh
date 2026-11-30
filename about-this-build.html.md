@@ -2,16 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-11-30 22:07 UTC** from commit <a href="https://github.com/i2mint/rh/commit/7d8f0e3ae449ad301f8079b704316e9d3a5ece33"><code>7d8f0e3</code></a> on branch <code>master</code>, for **rh 0.0.15** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:11 UTC** from commit <a href="https://github.com/i2mint/rh/commit/eb23612c9fe320fba3477b628500dc15f49fdd5d"><code>eb23612</code></a> on branch <code>master</code>, for **rh 0.0.16** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.16) is behind the latest release on PyPI (0.0.17): `pip install rh` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/rh/commit/7d8f0e3ae449ad301f8079b704316e9d3a5ece33"><code>7d8f0e3ae449ad301f8079b704316e9d3a5ece33</code></a> |
+| Commit              | <a href="https://github.com/i2mint/rh/commit/eb23612c9fe320fba3477b628500dc15f49fdd5d"><code>eb23612c9fe320fba3477b628500dc15f49fdd5d</code></a> |
 | Branch              | <code>master</code>                                                                                                                              |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/rh</code>                                                                     |
-| Run          | <a href="https://github.com/i2mint/rh/actions/runs/46523579415">46523579415</a>            |
+| Run          | <a href="https://github.com/i2mint/rh/actions/runs/46524211840">46524211840</a>            |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>7d8f0e3ae449ad301f8079b704316e9d3a5ece33</code> (in the history of the built commit) |
+| Event commit | <code>eb23612c9fe320fba3477b628500dc15f49fdd5d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/rh/0.0.15/">0.0.15</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/rh/0.0.17/">0.0.17</a>, newer than the documented version (0.0.16).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 7d8f0e3ae449ad301f8079b704316e9d3a5ece33
+git checkout eb23612c9fe320fba3477b628500dc15f49fdd5d
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

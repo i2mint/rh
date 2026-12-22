@@ -82,8 +82,12 @@ def check_units(spec: Mapping, order: list[str]) -> None:
         try:
             _check_relation(ureg, known, variables, target, expr)
         except _Mismatch as e:
-            warnings.warn(f"units of {target!r} = {expr!r}: {e}", UnitWarning, stacklevel=3)
-        except Exception:  # an expression `evaluate` will refuse, or Pint: never ours to raise
+            warnings.warn(
+                f"units of {target!r} = {expr!r}: {e}", UnitWarning, stacklevel=3
+            )
+        except (
+            Exception
+        ):  # an expression `evaluate` will refuse, or Pint: never ours to raise
             continue
 
 
@@ -210,11 +214,28 @@ def _number(node):
         return node.value if isinstance(node.value, (int, float)) else None
     if isinstance(node, ast.UnaryOp):
         inner = _number(node.operand)
-        return None if inner is None else -inner if isinstance(node.op, ast.USub) else inner
-    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+        return (
+            None
+            if inner is None
+            else -inner
+            if isinstance(node.op, ast.USub)
+            else inner
+        )
+    if isinstance(node, ast.BinOp) and isinstance(
+        node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)
+    ):
         left, right = _number(node.left), _number(node.right)
-        if left is None or right is None or (isinstance(node.op, ast.Div) and not right):
+        if (
+            left is None
+            or right is None
+            or (isinstance(node.op, ast.Div) and not right)
+        ):
             return None
-        ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+        ops = {
+            ast.Add: operator.add,
+            ast.Sub: operator.sub,
+            ast.Mult: operator.mul,
+            ast.Div: operator.truediv,
+        }
         return ops[type(node.op)](left, right)
     return None

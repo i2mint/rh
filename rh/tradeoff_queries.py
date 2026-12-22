@@ -1,7 +1,9 @@
 """Queries over a ``tradeoff-model/0.1`` spec that run it more than once.
 
 ``solve`` locks every input but one and finds the value of that one which gives a
-target output ("what exposure gives 1 px of blur?").
+target output ("what exposure gives 1 px of blur?"). ``value_of_information``
+says what learning an unknown, or running a pilot, is worth to the choice between
+the scenarios (EVPI, EVPPI, EVSI, ENBS), from one shared sample.
 
 >>> spec = {
 ...     "variables": {
@@ -19,12 +21,22 @@ from __future__ import annotations
 from typing import Callable, Mapping, Sequence
 from pathlib import Path
 
-from rh.tradeoff import DFLT_N, DFLT_SEED, _np, _scenarios, load_spec, run
+from rh.tradeoff import (
+    DFLT_N,
+    DFLT_SEED,
+    _np,
+    _objectives,
+    _resolve_fn,
+    _scenarios,
+    load_spec,
+    run,
+)
 
 DFLT_GRID_POINTS = 65
 DFLT_TOL = 1e-6
 _SCENARIO = "_solve"
 _BISECTIONS = 60
+DFLT_DEGREE = 3
 
 
 def solve(
@@ -172,3 +184,119 @@ def solve(
             f"{target} = {value:g}; on a grid of {grid_points} points it takes {seen}"
         )
     return roots
+
+
+def value_of_information(
+    spec: Mapping | str | Path,
+    *,
+    net_benefit: str | None = None,
+    rates: Mapping[str, float] | None = None,
+    degree: int = DFLT_DEGREE,
+    n: int = DFLT_N,
+    seed: int = DFLT_SEED,
+    functions: Mapping[str, Callable] | None = None,
+    allow_import: bool = False,
+) -> dict:
+    """What information is worth to the choice between the spec's scenarios.
+
+    Each scenario (or preset) is a design. ``net_benefit`` names the variable to
+    maximise, in one currency; without it, ``x-report.net_benefit``, else the
+    spec's single objective (negated when it is ``minimize``). ``constraints``
+    are not applied.
+
+    Returns ``best`` (the design to take now), ``evpi`` (the most any study is
+    worth), ``evppi`` (``{unknown: {value, flips}}``; ``flips`` is the share of
+    cases where knowing it would change the choice) and ``pilots``. Conditional
+    means come from a polynomial of the given ``degree`` in the unknown's normal
+    scores (Strong-Oakley-Brennan regression), so they are estimates.
+
+    A pilot with a ``simulate`` reference gets ``evsi``: the function (looked up
+    like a ``fn`` relation) takes ``rng`` plus any variables it names, as arrays
+    from the first scenario, and returns one summary number per case. ``enbs``
+    is ``evsi`` minus the pilot's ``cost``, priced by ``rates`` (net-benefit units
+    per unit of each resource); it is ``None``, with ``unpriced`` naming the
+    resources, when a rate is missing.
+    """
+    np, norm, _ = _np()
+    spec = load_spec(spec)
+    result = run(
+        spec, n=n, seed=seed, functions=functions, allow_import=allow_import
+    )
+    if len(result.samples) < 2:
+        raise ValueError("a decision needs at least two scenarios or presets")
+    name, sign = _net_benefit(spec, net_benefit)
+    nb = np.column_stack([sign * env[name] for env in result.samples.values()])
+    if not np.isfinite(nb).all():
+        raise ValueError(f"net benefit {name!r} is not finite in every case")
+    means = nb.mean(axis=0)
+    best = int(means.argmax())
+    evpi = float(nb.max(axis=1).mean() - means[best])
+
+    def worth(x):
+        """Value and decision flips of knowing ``x``, one number per case."""
+        _, inverse, counts = np.unique(x, return_inverse=True, return_counts=True)
+        mid_rank = np.cumsum(counts) - counts / 2
+        z = norm.ppf(mid_rank[inverse] / len(x))
+        basis = np.vander(z, degree + 1)
+        fitted = basis @ np.linalg.lstsq(basis, nb, rcond=None)[0]
+        value = fitted.max(axis=1).mean() - fitted.mean(axis=0).max()
+        flips = np.mean(fitted.argmax(axis=1) != best)
+        return float(np.clip(value, 0, evpi)), float(flips)
+
+    evppi = {}
+    for unknown in result.uncertain:
+        value, flips = worth(result.uniforms[unknown])
+        evppi[unknown] = {"value": value, "flips": flips}
+
+    first = next(iter(result.samples.values()))
+    rng = np.random.default_rng(seed)
+    pilots = {}
+    for key, pilot in (spec.get("pilots") or {}).items():
+        if "simulate" not in pilot:
+            continue
+        simulate = _resolve_fn(pilot["simulate"], functions, allow_import)
+        import inspect
+
+        wanted = [a for a in inspect.signature(simulate).parameters if a != "rng"]
+        missing = sorted(set(wanted) - set(first))
+        if missing:
+            raise ValueError(f"pilot {key!r} simulate asks for unknown {missing}")
+        data = np.asarray(simulate(rng=rng, **{a: first[a] for a in wanted}))
+        if data.shape != (n,):
+            raise ValueError(
+                f"pilot {key!r} simulate must return {n} numbers, got shape {data.shape}"
+            )
+        evsi, flips = worth(data)
+        cost = pilot.get("cost") or {}
+        unpriced = sorted(set(cost) - set(rates or {}))
+        price = None if unpriced else float(sum(rates[r] * a for r, a in cost.items()))
+        pilots[key] = {
+            "evsi": evsi,
+            "flips": flips,
+            "cost": price,
+            "enbs": None if unpriced else evsi - price,
+            "unpriced": unpriced,
+        }
+    return {
+        "net_benefit": name,
+        "best": list(result.samples)[best],
+        "evpi": evpi,
+        "evppi": evppi,
+        "pilots": pilots,
+    }
+
+
+def _net_benefit(spec: Mapping, name: str | None) -> tuple[str, int]:
+    """``(variable, sign)`` to maximise."""
+    name = name or (spec.get("x-report") or {}).get("net_benefit")
+    sign = 1
+    if name is None:
+        goals = _objectives(spec)
+        if len(goals) != 1:
+            raise ValueError(
+                "pass net_benefit=, or set x-report.net_benefit or a single objective"
+            )
+        name, sign = goals[0]
+    if name not in spec["variables"]:
+        raise ValueError(f"unknown net_benefit variable {name!r}")
+    return name, sign

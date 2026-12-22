@@ -260,3 +260,67 @@ def test_objectives_percentile_over_uncertain_input():
     low, high = (result.objectives(percentile=p) for p in (10, 90))
     assert low["hi"]["values"]["y"] < high["hi"]["values"]["y"]
     assert not high["lo"]["pareto"]
+
+
+# theta ~ N(0, 1); taking "b" earns theta, "a" earns nothing. EVPI = phi(0).
+BET = {
+    "variables": {
+        "theta": {"kind": "unknown", "dist": {"normal": {"p5": -1.6449, "p95": 1.6449}}},
+        "noise": {"kind": "unknown", "dist": {"uniform": {"min": 0, "max": 1}}},
+        "take": {"kind": "design", "default": 0},
+        "nb": {"kind": "derived"},
+    },
+    "relations": {"nb": {"expr": "take * theta"}},
+    "objectives": [{"maximize": "nb"}],
+    "presets": {"a": {"take": 0}, "b": {"take": 1}},
+}
+
+
+def _noisy_look(rng, theta):
+    return theta + rng.standard_normal(len(theta))
+
+
+def test_value_of_information_matches_closed_form():
+    from rh.tradeoff_queries import value_of_information
+
+    spec = dict(BET, pilots={"look": {"simulate": "look", "cost": {"h": 2}}})
+    kw = dict(functions={"look": _noisy_look}, n=20000)
+    out = value_of_information(spec, rates={"h": 0.1}, **kw)
+    phi0 = 0.398942
+    assert out["evpi"] == pytest.approx(phi0, abs=0.01)
+    assert out["evppi"]["theta"]["value"] == pytest.approx(phi0, abs=0.01)
+    assert out["evppi"]["theta"]["flips"] == pytest.approx(0.5, abs=0.02)
+    assert out["evppi"]["noise"]["value"] < 0.01
+    look = out["pilots"]["look"]
+    assert look["evsi"] == pytest.approx(phi0 / 2**0.5, abs=0.015)
+    assert look["enbs"] == pytest.approx(look["evsi"] - 0.2)
+    unpriced = value_of_information(spec, **kw)["pilots"]["look"]
+    assert unpriced["enbs"] is None and unpriced["unpriced"] == ["h"]
+
+
+def test_value_of_information_minimize_picks_the_cheaper():
+    from rh.tradeoff_queries import value_of_information
+
+    spec = dict(BET, relations={"nb": {"expr": "take + 0 * theta"}})
+    out = value_of_information(dict(spec, objectives=[{"minimize": "nb"}]), n=100)
+    assert out["best"] == "a" and out["evpi"] == 0
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        ({"presets": {"a": {"take": 0}}}, "two scenarios"),
+        ({"objectives": []}, "net_benefit"),
+        ({"x-report": {"net_benefit": "nope"}}, "unknown net_benefit"),
+        ({"relations": {"nb": {"expr": "log(take * theta)"}}}, "not finite"),
+        ({"pilots": {"p": {"simulate": "f"}}}, "allow_import"),
+        ({"pilots": {"p": {"simulate": "g"}}}, "must return"),
+    ],
+)
+def test_value_of_information_errors(change, message):
+    from rh.tradeoff_queries import value_of_information
+
+    with pytest.raises(ValueError, match=message):
+        value_of_information(
+            {**BET, **change}, n=50, functions={"g": lambda rng: 1.0}
+        )

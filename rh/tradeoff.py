@@ -300,6 +300,7 @@ class TradeoffResult:
     seed: int
     uncertain: list[str]
     labels: dict = field(default_factory=dict)
+    uniforms: dict = field(default_factory=dict)  # the shared draw, per uncertain input
 
     @property
     def report(self) -> dict:
@@ -509,7 +510,8 @@ def run(
                 val = f(**{a: env[a] for a in inspect.signature(f).parameters})
             env[target] = val * np.ones(n)
         samples[key] = env
-    return TradeoffResult(spec, samples, n, seed, uncertain, labels)
+    drawn = {k: uniforms[:, i] for k, i in columns.items()}
+    return TradeoffResult(spec, samples, n, seed, uncertain, labels, drawn)
 
 
 def _fmt(x: float) -> str:

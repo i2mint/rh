@@ -235,8 +235,12 @@ def value_of_information(
 
     Several numbers known together (a group, or a pilot with several summaries)
     share the cases: each gets ``k``-th root of ``n / 50`` bins (at most ``bins``)
-    for ``k`` of them, so the estimate coarsens quickly with ``k`` and can come
-    out below that of one of them alone. It needs ``n >= 50 * 2**k``.
+    for ``k`` of them, so the joint estimate coarsens quickly with ``k``. Since
+    knowing them all is worth at least as much as knowing any one, the largest of
+    the joint estimate and each number's own is reported; constant numbers are
+    ignored. It needs ``n >= 50 * 2**k``. Heavily repeated values get extra cells.
+    Summaries that are strongly correlated lose much of their value this way: a
+    pilot should return the contrast that matters (say their difference).
 
     A pilot with a ``simulate`` reference gets ``evsi``: the function (looked up
     like a ``fn`` relation) takes ``rng`` plus any variables it names, which must
@@ -261,6 +265,7 @@ def value_of_information(
         raise ValueError(f"net benefit {name!r} is not finite in every case")
     means = nb.mean(axis=0)
     best = int(means.argmax())
+
     def cells_of(x, n_bins):
         """A cell number for each case: quantile bins of one column ``x``."""
         edges = np.unique(np.quantile(x, np.linspace(0, 1, n_bins + 1)[1:-1]))
@@ -292,6 +297,14 @@ def value_of_information(
     def worth(x, rng):
         """``{value, flips, noise}`` of knowing ``x``: ``(n,)``, or ``(n, k)``."""
         x = x.reshape(n, -1)
+        x = x[:, x.min(axis=0) < x.max(axis=0)]  # a constant tells nothing
+        if x.shape[1] == 0:
+            return {"value": 0.0, "flips": 0.0, "noise": 0.0}
+        columns = [x[:, [i]] for i in range(x.shape[1])] if x.shape[1] > 1 else []
+        return max((fit(part, rng) for part in [x, *columns]), key=lambda f: f["value"])
+
+    def fit(x, rng):
+        """``{value, flips, noise}`` from conditioning on the columns of ``x``."""
 
         def value(fitted):
             return max(0.0, float(fitted.max(axis=1).mean() - means.max()))
@@ -314,8 +327,11 @@ def value_of_information(
     }
 
     evppi_groups = {}
+    if groups is not None and not isinstance(groups, Mapping):
+        raise ValueError("groups must be {name: [unknowns]}")
     for key, members in (groups or {}).items():
-        names = [] if isinstance(members, str) else list(dict.fromkeys(members))
+        listed = isinstance(members, (list, tuple, set))
+        names = list(dict.fromkeys(members)) if listed else []
         unknown = sorted(set(names) - set(result.uncertain))
         if not names or unknown:
             raise ValueError(

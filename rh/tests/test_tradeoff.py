@@ -529,6 +529,8 @@ def test_a_pilot_that_informs_two_unknowns_is_valued_through_both():
     [
         ({"g": []}, 100, "must list uncertain"),
         ({"g": "theta"}, 100, "must list uncertain"),
+        ({"g": 3}, 100, "must list uncertain"),
+        (["theta"], 100, "groups must be"),
         ({"g": ["theta", "take"]}, 100, r"not uncertain: \['take'\]"),
         ({"g": ["theta", "noise"]}, 100, "need n >= 200"),
     ],
@@ -538,3 +540,32 @@ def test_grouped_evppi_errors(groups, n, message):
 
     with pytest.raises(ValueError, match=message):
         value_of_information(BET, groups=groups, n=n)
+
+
+def test_summaries_that_tell_nothing_do_not_hide_the_one_that_does():
+    import numpy as np
+    from rh.tradeoff_queries import value_of_information
+
+    def padded(rng, theta):  # joint bins would be 4 per column, too coarse here
+        return np.column_stack([theta, rng.random(len(theta)), rng.random(len(theta))])
+
+    def constants(rng, theta):
+        return np.column_stack([theta, np.ones(len(theta)), np.zeros(len(theta))])
+
+    def nothing(rng, theta):
+        return np.ones((len(theta), 2))
+
+    spec = dict(
+        BET,
+        relations={"nb": {"expr": "take * (theta - 1.5)"}},
+        pilots={k: {"simulate": k} for k in ("padded", "constants", "nothing")},
+    )
+    out = value_of_information(
+        spec,
+        functions={"padded": padded, "constants": constants, "nothing": nothing},
+    )
+    alone = out["evppi"]["theta"]["value"]
+    assert alone > 0.02
+    assert out["pilots"]["padded"]["evsi"] >= alone * 0.9
+    assert out["pilots"]["constants"]["evsi"] == pytest.approx(alone)
+    assert out["pilots"]["nothing"]["evsi"] == 0

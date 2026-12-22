@@ -23,6 +23,7 @@ True
 Extensions beyond the 0.1 schema, both optional: ``x-scenarios`` (named
 scenarios whose ``set`` overrides a variable's ``dist`` or value) and
 ``x-report`` (``outputs``, ``thresholds``, ``sensitivity_of``). A scenario's
+The spec's ``objectives`` are reported as a Pareto front over the scenarios.
 ``set`` maps a non-derived variable to a number (a design value or a point
 value) or to ``{dist: ...}`` (only for ``assumption``/``unknown`` variables);
 anything else is an error. Scenarios share one uniform sample, so differences
@@ -34,6 +35,7 @@ scenario. Needs numpy, scipy and PyYAML (the ``tradeoff`` extra of rh).
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import math
 import operator
@@ -163,11 +165,17 @@ def _normal(u, p):
 
 def _beta(u, p):
     """Beta on (0, 1) whose 5th and 95th percentiles are ``p5`` and ``p95``."""
+    from scipy.stats import beta
+
+    return beta.ppf(u, *_beta_shape(p["p5"], p["p95"]))
+
+
+@functools.lru_cache
+def _beta_shape(lo: float, hi: float) -> tuple[float, float]:
     np, _, _ = _np()
     from scipy.optimize import least_squares
     from scipy.stats import beta
 
-    lo, hi = p["p5"], p["p95"]
     if not 0 < lo < hi < 1:
         raise ValueError(f"beta needs 0 < p5 < p95 < 1, got {lo}, {hi}")
 
@@ -178,7 +186,7 @@ def _beta(u, p):
     fit = least_squares(resid, x0=[0.0, 0.0])
     if np.max(np.abs(fit.fun)) > 1e-6:
         raise ValueError(f"could not fit a beta to p5={lo}, p95={hi}")
-    return beta.ppf(u, *np.exp(fit.x))
+    return tuple(map(float, np.exp(fit.x)))
 
 
 def _uniform(u, p):
@@ -209,6 +217,21 @@ def _scenarios(spec: Mapping) -> dict[str, dict]:
     if spec.get("presets"):
         return {k: {"label": k, "set": v} for k, v in spec["presets"].items()}
     return {"base": {"label": "base", "set": {}}}
+
+
+def _objectives(spec: Mapping) -> list[tuple[str, int]]:
+    """``[(variable id, +1 to maximize or -1 to minimize)]`` from ``objectives``."""
+    signs = {"maximize": 1, "minimize": -1}
+    goals = []
+    for goal in spec.get("objectives") or []:
+        items = list(goal.items()) if isinstance(goal, Mapping) else []
+        if len(items) != 1 or items[0][0] not in signs:
+            raise ValueError(f"an objective is {{maximize|minimize: id}}, got {goal!r}")
+        sense, name = items[0]
+        if name not in spec["variables"]:
+            raise ValueError(f"objective names unknown variable {name!r}")
+        goals.append((name, signs[sense]))
+    return goals
 
 
 def _check_overrides(key, overrides, variables, columns) -> None:
@@ -277,6 +300,7 @@ class TradeoffResult:
     seed: int
     uncertain: list[str]
     labels: dict = field(default_factory=dict)
+    uniforms: dict = field(default_factory=dict)  # the shared draw, per uncertain input
 
     @property
     def report(self) -> dict:
@@ -334,6 +358,46 @@ class TradeoffResult:
             if ok:
                 row["all"] = float(np.logical_and.reduce(list(ok.values())).mean())
             out[sc] = row
+        return out
+
+    def objectives(self, *, percentile: float = 50) -> dict:
+        """``{scenario: {"values": {id: value}, "pareto": bool, "dominated_by": [...]}}``.
+
+        Reads the spec's ``objectives`` (``[{maximize: id}, {minimize: id}]``). Each
+        scenario is summarised by the given percentile of every objective; it is on
+        the Pareto front unless another scenario is at least as good on all of them
+        and better on one. A scenario with a NaN value is never on the front.
+        ``constraints`` are not applied here (see :meth:`feasibility`). Empty when
+        the spec has no objectives.
+        """
+        np, _, _ = _np()
+        goals = _objectives(self.spec)
+        if not goals:
+            return {}
+        values = {
+            sc: {i: float(np.percentile(env[i], percentile)) for i, _ in goals}
+            for sc, env in self.samples.items()
+        }
+        score = {sc: [sign * v[i] for i, sign in goals] for sc, v in values.items()}
+        valid = [sc for sc, x in score.items() if not any(map(math.isnan, x))]
+
+        def dominates(a, b):
+            # differences at rounding level are ties
+            pairs = [
+                (x, y)
+                for x, y in zip(score[a], score[b])
+                if not math.isclose(x, y, rel_tol=1e-9)
+            ]
+            return bool(pairs) and all(x > y for x, y in pairs)
+
+        out = {}
+        for sc in score:
+            by = [o for o in valid if sc in valid and dominates(o, sc)]
+            out[sc] = {
+                "values": values[sc],
+                "pareto": sc in valid and not by,
+                "dominated_by": by,
+            }
         return out
 
     def variance_shares(
@@ -446,7 +510,8 @@ def run(
                 val = f(**{a: env[a] for a in inspect.signature(f).parameters})
             env[target] = val * np.ones(n)
         samples[key] = env
-    return TradeoffResult(spec, samples, n, seed, uncertain, labels)
+    drawn = {k: uniforms[:, i] for k, i in columns.items()}
+    return TradeoffResult(spec, samples, n, seed, uncertain, labels, drawn)
 
 
 def _fmt(x: float) -> str:
@@ -457,7 +522,7 @@ def _fmt(x: float) -> str:
 
 
 def render_markdown(result: TradeoffResult) -> str:
-    """Markdown report: percentile table, threshold shares, variance shares."""
+    """Markdown report: percentiles, thresholds, constraints, objectives, variance."""
     summ, shares, var = result.summary(), result.shares(), result.variance_shares()
     outs = result.report["outputs"]
     thr = list(next(iter(shares.values()), {}))
@@ -500,6 +565,24 @@ def render_markdown(result: TradeoffResult) -> str:
                 + " | ".join(f"{100 * feas[sc][c]:.0f}%" for c in cols)
                 + " |"
             )
+    front = result.objectives()
+    if front:
+        goals = _objectives(result.spec)
+        heads = [f"{'max' if s > 0 else 'min'} {i} (p50)" for i, s in goals]
+        lines += ["", "Objectives by scenario, and the Pareto front:", ""]
+        lines += ["| Scenario | " + " | ".join(heads) + " | Front |"]
+        lines += ["|" + "---|" * (2 + len(heads))]
+        for sc, row in front.items():
+            cells = [_fmt(row["values"][i]) for i, _ in goals]
+            by = ", ".join(result.labels[o] for o in row["dominated_by"])
+            undefined = any(map(math.isnan, row["values"].values()))
+            note = "undefined" if undefined else ("yes" if row["pareto"] else "")
+            note = f"dominated by {by}" if by else note
+            lines.append(
+                f"| {result.labels[sc]} | " + " | ".join(cells) + f" | {note} |"
+            )
+        if result.spec.get("constraints"):
+            lines += ["", "The front does not take the constraints into account."]
     if result.uncertain:
         target = result.report.get("sensitivity_of") or outs[0]["id"]
         lines += [

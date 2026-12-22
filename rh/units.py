@@ -8,13 +8,13 @@ extra of ``rh`` and does nothing without it. To stop on a finding instead::
     warnings.filterwarnings("error", category=UnitWarning)
 
 What is checked, per ``expr`` relation: sums, comparisons, ``min``/``max``,
-arguments of ``exp``, ``log`` and trigonometry, exponents, and the result against
-the target's ``unit``. Scale is checked only in a relation with no number in it.
+arguments of ``exp`` and trigonometry, and the result against the target's
+``unit``. Scale is checked only in a relation with no number in it.
 
 Whatever cannot be told passes: a variable without a ``unit`` (or with one that is
 unknown here), and anything multiplied or divided by a number, since the number
 may carry a unit (``9.81 * m``, ``t / 30``). ``fn`` relations, ``constraints``,
-offset units such as ``degC`` are not looked at. ``px`` and ``pixel`` count as
+offset units such as ``degC``, ``log``/``log10`` (a fitted law such as\n``20 * log10(d)`` implies a reference) and powers with a varying exponent are\nnot looked at. ``px`` and ``pixel`` count as
 pure numbers.
 """
 
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import ast
 import math
+import operator
 import re
 import warnings
 from functools import lru_cache
@@ -29,9 +30,9 @@ from typing import Mapping
 
 _COUNTING = re.compile(r"\b(?:px|pixels?)\b")
 # strings Pint reads as something a spec is unlikely to mean (foot per second, molar)
-_MISREAD = re.compile(r"\b(?:fps|ppi|dpi|M)\b")
+_MISREAD = re.compile(r"\b(?:fps|ppi|PPI|dpi|DPI|bpp|Mpx|MP|M|rev|rpm)\b")
 _ANY = "any"  # a bare number: it takes whatever unit its place asks for
-_DIMENSIONLESS_ARG = ("exp", "log", "log10", "sin", "cos", "tan", "atan")
+_DIMENSIONLESS_ARG = ("exp", "sin", "cos", "tan", "atan")
 _SAME_UNIT_AS_ARG = ("abs", "floor", "ceil", "round")
 _SAME_UNIT_ARGS = ("min", "max", "atan2")
 
@@ -53,7 +54,7 @@ def _quantity(ureg, unit):
     """One of ``unit`` as a quantity, or None when that cannot be told."""
     if unit is None:
         return None
-    text = str(unit).strip()
+    text = str(unit).strip().replace("\u00b2", "^2").replace("\u00b3", "^3")
     if _MISREAD.search(text):
         return None
     try:
@@ -145,7 +146,9 @@ class _Walker:
         """A value that must be a pure number: an exponent, an argument of ``exp``."""
         if value is None or value is _ANY:
             return
-        self.agree(value, self.one(), what, "a pure number is needed, not")
+        if value.dimensionality != self.one().dimensionality:
+            raise _Mismatch(f"{what} is {value.units:~}: a pure number is needed")
+        self.agree(value, self.one(), what, "a pure number")
 
     def __call__(self, node):
         if isinstance(node, ast.Constant):
@@ -170,14 +173,10 @@ class _Walker:
         if isinstance(node.op, (ast.Add, ast.Sub, ast.Mod)):
             return self.agree(left, right)
         if isinstance(node.op, ast.Pow):
-            self.pure(right, "the exponent")
-            if left is _ANY:
-                return _ANY
             power = _number(node.right)
-            if power is None:  # an exponent that varies: only for a pure base
-                self.pure(left, "the base of a variable exponent")
-                return None if left is None else self.one()
-            return None if left is None else left**power
+            if power is None:  # a varying exponent: compound growth, a fitted law
+                return None
+            return left if left is None or left is _ANY else left**power
         if left is _ANY and right is _ANY:
             return _ANY
         if left is None or right is None or left is _ANY or right is _ANY:
@@ -216,6 +215,6 @@ def _number(node):
         left, right = _number(node.left), _number(node.right)
         if left is None or right is None or (isinstance(node.op, ast.Div) and not right):
             return None
-        ops = {ast.Add: left.__add__, ast.Sub: left.__sub__, ast.Mult: left.__mul__, ast.Div: left.__truediv__}
-        return ops[type(node.op)](right)
+        ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+        return ops[type(node.op)](left, right)
     return None

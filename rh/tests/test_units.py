@@ -58,6 +58,11 @@ def _run_strictly(spec):
         ("a + b", {"unit": "USD_of_2026", "a": "widgets", "b": None}),  # unreadable
         ("a + b", {"unit": "degC", "a": "degC", "b": "degC"}),  # offset units
         ("(a > b) * a", {}),
+        ("a * (1 + b) ** b", {"b": "year"}),  # compound growth
+        ("a ** b", {"b": None}),  # a fitted power law
+        ("20 * log10(a) + 32", {"unit": "dB", "a": "km"}),
+        ("a * b", {"unit": "px\u00b2", "a": "px", "b": "px"}),
+        ("a ^ (1 + 0.5)", {"unit": "mm^1.5"}),
     ],
 )
 def test_what_can_be_right_passes(expr, kw):
@@ -76,7 +81,6 @@ def test_what_can_be_right_passes(expr, kw):
         ("a + b", {"unit": "m"}, "off by a factor"),
         ("sin(a) * b", {"a": "deg"}, "off by a factor"),
         ("exp(a)", {"unit": None}, "argument of exp"),
-        ("2 ** a", {"unit": None}, "exponent"),
     ],
 )
 def test_what_cannot_be_right_is_warned_about_and_still_runs(expr, kw, message):

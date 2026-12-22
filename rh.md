@@ -1,4 +1,4 @@
-> built 2026-12-22 20:26 UTC from 09eded5 (master) · rh 0.0.19. Details: build_info.json
+> built 2026-12-22 20:39 UTC from 0f8d2db (master) · rh 0.0.20. Details: build_info.json
 
 # index.html.md
 
@@ -294,7 +294,7 @@ MIT License - see LICENSE file for details.
 
 ## Running a tradeoff model headless
 
-`rh.run(spec, n=5000, seed=0)` runs a `tradeoff-model/0.1` spec (a dict or a YAML/JSON path) with no UI: relations are evaluated by a whitelisted `ast` walker (no `eval`), `assumption` and `unknown` variables are drawn from one seeded Latin-hypercube sample (shared across scenarios), and the result gives percentiles, threshold shares and first-order variance shares. From a shell: `rh run model.yaml --n 5000 --seed 1 --format md`. Needs the `tradeoff` extra (numpy, scipy, PyYAML). Optional extensions: `x-scenarios` (per-scenario overrides of a value or `dist`) and `x-report` (`outputs`, `thresholds`, `sensitivity_of`).
+`rh.run(spec, n=5000, seed=0)` runs a `tradeoff-model/0.1` spec (a dict or a YAML/JSON path) with no UI: relations are evaluated by a whitelisted `ast` walker (no `eval`), `assumption` and `unknown` variables are drawn from one seeded Latin-hypercube sample (shared across scenarios), and the result gives percentiles, threshold shares and first-order variance shares. From a shell: `rh run model.yaml --n 5000 --seed 1 --format md`. Needs the `tradeoff` extra (numpy, scipy, PyYAML). With the `units` extra (Pint) installed, the `unit`s of `expr` relations are checked at load: a sum of metres and seconds, or cm read as mm in an expression with no number to convert it, gives a `UnitWarning` (see `rh.units` for what is and is not checked). Optional extensions: `x-scenarios` (per-scenario overrides of a value or `dist`) and `x-report` (`outputs`, `thresholds`, `sensitivity_of`).
 
 With `objectives: [{maximize: id}, {minimize: id}]` in the spec, the report also marks which scenarios are on the Pareto front (`result.objectives()`). To ask the question backwards, lock every input but one and solve for it over its declared `range`: `rh.tradeoff_queries.solve(spec, "blur", 1.0, for_var="exposure")` returns every value of `exposure` at which the median blur is 1.
 
@@ -386,16 +386,17 @@ Run a tradeoff-model/0.1 spec headless; see `rh.tradeoff.run`.
 
 ### Modules
 
-| [`conftest`](_autosummary/rh.conftest.html.md#module-rh.conftest)                 | Skip doctest collection of modules whose optional dependencies are absent.   |
-|----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| [`core`](_autosummary/rh.core.html.md#module-rh.core)                         | Core RH (Reactive Html Framework) module.                                    |
-| [`functions`](_autosummary/rh.functions.html.md#module-rh.functions)               | Functions module for JavaScript function resolution                          |
-| [`generators`](_autosummary/rh.generators.html.md#module-rh.generators)             | Empty module init                                                            |
-| [`spec`](_autosummary/rh.spec.html.md#module-rh.spec)                         | Spec module for parsing different mesh formats                               |
-| [`templates`](_autosummary/rh.templates.html.md#module-rh.templates)               | Templates directory marker                                                   |
-| [`tradeoff`](_autosummary/rh.tradeoff.html.md#module-rh.tradeoff)                 | Headless runner for a `tradeoff-model/0.1` spec.                             |
-| [`tradeoff_queries`](_autosummary/rh.tradeoff_queries.html.md#module-rh.tradeoff_queries) | Queries over a `tradeoff-model/0.1` spec, beyond a plain run.                |
-| [`util`](_autosummary/rh.util.html.md#module-rh.util)                         | Utility functions for the RH framework.                                      |
+| [`conftest`](_autosummary/rh.conftest.html.md#module-rh.conftest)                 | Skip doctest collection of modules whose optional dependencies are absent.    |
+|----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [`core`](_autosummary/rh.core.html.md#module-rh.core)                         | Core RH (Reactive Html Framework) module.                                     |
+| [`functions`](_autosummary/rh.functions.html.md#module-rh.functions)               | Functions module for JavaScript function resolution                           |
+| [`generators`](_autosummary/rh.generators.html.md#module-rh.generators)             | Empty module init                                                             |
+| [`spec`](_autosummary/rh.spec.html.md#module-rh.spec)                         | Spec module for parsing different mesh formats                                |
+| [`templates`](_autosummary/rh.templates.html.md#module-rh.templates)               | Templates directory marker                                                    |
+| [`tradeoff`](_autosummary/rh.tradeoff.html.md#module-rh.tradeoff)                 | Headless runner for a `tradeoff-model/0.1` spec.                              |
+| [`tradeoff_queries`](_autosummary/rh.tradeoff_queries.html.md#module-rh.tradeoff_queries) | Queries over a `tradeoff-model/0.1` spec, beyond a plain run.                 |
+| [`units`](_autosummary/rh.units.html.md#module-rh.units)                       | Unit warnings for a tradeoff spec's `expr` relations, when Pint is installed. |
+| [`util`](_autosummary/rh.util.html.md#module-rh.util)                         | Utility functions for the RH framework.                                       |
 
 
 # _autosummary/rh.conftest.html.md
@@ -794,6 +795,59 @@ rate is missing (`unpriced` names those resources).
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
+# _autosummary/rh.units.html.md
+
+# rh.units
+
+Unit warnings for a tradeoff spec’s `expr` relations, when Pint is installed.
+
+The runner computes with bare numbers, so a relation that mixes dimensions, or
+scales such as cm and mm, gives a wrong answer without a word. [`check_units()`](_autosummary/rh.units.html.md#rh.units.check_units)
+warns about that ([`UnitWarning`](_autosummary/rh.units.html.md#rh.units.UnitWarning)) before the run. It needs the `units`
+extra of `rh` and does nothing without it. To stop on a finding instead:
+
+```default
+warnings.filterwarnings("error", category=UnitWarning)
+```
+
+What is checked, per `expr` relation: sums, comparisons, `min`/`max`,
+arguments of `exp` and trigonometry, and the result against the target’s
+`unit`. Scale is checked only in a relation with no number in it.
+
+Whatever cannot be told passes: a variable without a `unit` (or with one that is
+unknown here), and anything multiplied or divided by a number, since the number
+may carry a unit (`9.81 * m`, `t / 30`). `fn` relations, `constraints`,
+offset units such as `degC`, `log`/`log10` (a fitted law such as
+`20 * log10(d)` implies a reference) and powers with a varying exponent are
+not looked at. `px` and `pixel` count as
+pure numbers.
+
+### Functions
+
+| [`check_units`](_autosummary/rh.units.html.md#rh.units.check_units)(spec, order)   | Warn for each relation of `spec` whose units cannot be right.   |
+|-----------------------------------------------------------------------------|-----------------------------------------------------------------|
+
+### Exceptions
+
+| [`UnitWarning`](_autosummary/rh.units.html.md#rh.units.UnitWarning)   | A relation whose declared units do not agree with each other.   |
+|----------------------------------------------------------------|-----------------------------------------------------------------|
+
+### *exception* rh.units.UnitWarning
+
+Bases: [`UserWarning`](https://docs.python.org/3/builtins/exceptions.html#UserWarning)
+
+A relation whose declared units do not agree with each other.
+
+### rh.units.check_units(spec, order)
+
+Warn for each relation of `spec` whose units cannot be right.
+
+`order` lists the derived variables with each after those it reads.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
 # _autosummary/rh.util.html.md
 
 # rh.util
@@ -860,16 +914,18 @@ Serve a directory using Python’s built-in HTTP server.
 
 # About this build
 
-This documentation was built on **2026-12-22 20:26 UTC** from commit 09eded5 on branch master, for **rh 0.0.19** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:39 UTC** from commit 0f8d2db on branch master, for **rh 0.0.20** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.20) is behind the latest release on PyPI (0.0.21): `pip install rh` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 09eded58633de2941dee57e9dac93de23a14a78f |
+| Commit              | 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -880,9 +936,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/rh                                                                     |
-| Run          | 51161079861                                                                   |
+| Run          | 51163739424                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 09eded58633de2941dee57e9dac93de23a14a78f (in the history of the built commit) |
+| Event commit | 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8 (in the history of the built commit) |
 
 ## Tools
 
@@ -907,13 +963,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.19, the same as the documented version.
+Latest release: 0.0.21, newer than the documented version (0.0.20).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 09eded58633de2941dee57e9dac93de23a14a78f
+git checkout 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

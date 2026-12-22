@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T20:26:07Z",
+  "built_at": "2026-12-22T20:39:04Z",
   "package": {
     "name": "rh",
-    "version": "0.0.19",
+    "version": "0.0.20",
     "display_name": "rh",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "09eded58633de2941dee57e9dac93de23a14a78f",
-    "short_commit": "09eded5",
+    "commit": "0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8",
+    "short_commit": "0f8d2db",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/rh",
-    "commit_url": "https://github.com/i2mint/rh/commit/09eded58633de2941dee57e9dac93de23a14a78f",
+    "commit_url": "https://github.com/i2mint/rh/commit/0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/rh",
-    "sha": "09eded58633de2941dee57e9dac93de23a14a78f",
+    "sha": "0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51161079861",
-    "run_url": "https://github.com/i2mint/rh/actions/runs/51161079861",
+    "run_id": "51163739424",
+    "run_url": "https://github.com/i2mint/rh/actions/runs/51163739424",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,19 +55,21 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 11,
-    "objects_documented": 31
+    "modules_documented": 12,
+    "objects_documented": 33
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.19",
-    "relation": "same",
+    "latest": "0.0.21",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/rh && cd rh\ngit checkout 09eded58633de2941dee57e9dac93de23a14a78f\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/rh && cd rh\ngit checkout 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.20) is behind the latest release on PyPI (0.0.21): `pip install rh` gives newer code than these docs describe."
+    ]
   }
 }

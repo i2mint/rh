@@ -16,8 +16,9 @@
 - [rh.templates](_autosummary/rh.templates.html.md): Templates directory marker
 - [rh.tradeoff](_autosummary/rh.tradeoff.html.md): Headless runner for a tradeoff-model/0.1 spec.
 - [rh.tradeoff_queries](_autosummary/rh.tradeoff_queries.html.md): Queries over a tradeoff-model/0.1 spec, beyond a plain run.
+- [rh.units](_autosummary/rh.units.html.md): Unit warnings for a tradeoff spec’s expr relations, when Pint is installed.
 - [rh.util](_autosummary/rh.util.html.md): Utility functions for the RH framework.
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 20:26 UTC from commit 09eded5 on branch master, for rh 0....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 20:39 UTC from commit 0f8d2db on branch master, for rh 0....
 
 ## Optional
 

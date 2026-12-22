@@ -1,0 +1,18 @@
+rh.units
+========
+
+.. automodule:: rh.units
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check_units
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      UnitWarning
+   

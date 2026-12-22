@@ -74,7 +74,9 @@ def solve(
 
     The target counts as reached on a stretch when it is within ``atol``, or
     1e-12 of ``value``, of it; pass ``atol`` when a flat stretch carries rounding
-    error larger than that (always so for ``value=0``).
+    error larger than that (always so for ``value=0``). ``atol`` is meant for
+    rounding error only: a loose one makes grid points near a root count as on
+    the target, and they are returned in its place.
 
     ``scenario`` names a scenario or preset whose ``set`` holds the other inputs;
     without it they take their own ``default`` or ``dist``. Raises ``ValueError``
@@ -296,10 +298,15 @@ def value_of_information(
             simulate = _resolve_fn(pilot["simulate"], functions, allow_import)
         except ValueError as e:
             raise ValueError(f"pilot {key!r}: {e}") from e
-        parameters = list(inspect.signature(simulate).parameters)
+        parameters = inspect.signature(simulate).parameters
         if "rng" not in parameters:
             raise ValueError(f"pilot {key!r} simulate must take an `rng` argument")
-        wanted = [a for a in parameters if a != "rng"]
+        wanted = [
+            a
+            for a, p in parameters.items()
+            # a defaulted argument that is no variable is the function's own setting
+            if a != "rng" and (a in envs[0] or p.default is p.empty)
+        ]
         missing = sorted(set(wanted) - set(envs[0]))
         if missing:
             raise ValueError(f"pilot {key!r} simulate asks for unknown {missing}")
@@ -315,7 +322,7 @@ def value_of_information(
             )
         rng = stream(f"pilot:{key}")
         data = np.asarray(
-            simulate(rng=rng, **{a: envs[0][a] for a in wanted}), dtype=float
+            simulate(rng=rng, **{a: envs[0][a].copy() for a in wanted}), dtype=float
         )
         if data.shape != (n,) or not np.isfinite(data).all():
             raise ValueError(
@@ -339,7 +346,7 @@ def value_of_information(
     return {
         "net_benefit": name,
         "best": list(result.samples)[best],
-        "evpi": float(nb.max(axis=1).mean() - means[best]),
+        "evpi": max(0.0, float(nb.max(axis=1).mean() - means[best])),
         "evppi": evppi,
         "pilots": pilots,
     }

@@ -452,3 +452,23 @@ def test_a_tie_is_not_a_flip():
     spec = dict(BET, relations={"nb": {"expr": "take * max(theta, 0)"}})
     out = value_of_information(spec)
     assert out["best"] == "b" and out["evppi"]["theta"]["flips"] == 0
+
+
+def test_pilot_settings_and_in_place_changes():
+    from rh.tradeoff_queries import value_of_information
+
+    def shifted(rng, theta, shift=1.0):
+        theta += shift
+        return theta
+
+    look = {"simulate": "f"}
+    spec = dict(BET, pilots={"a": look, "b": look})
+    pilots = value_of_information(spec, functions={"f": shifted})["pilots"]
+    assert pilots["a"]["evsi"] == pilots["b"]["evsi"] > 0.35
+
+
+def test_evpi_of_an_option_never_worse_is_not_negative():
+    from rh.tradeoff_queries import value_of_information
+
+    spec = dict(BET, relations={"nb": {"expr": "take * max(theta, 0)"}})
+    assert value_of_information(spec)["evpi"] >= 0

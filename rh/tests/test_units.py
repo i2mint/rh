@@ -1,6 +1,7 @@
 """Unit checks of a tradeoff spec at load (rh.units); they need Pint."""
 
 import sys
+import warnings
 
 import pytest
 
@@ -9,6 +10,7 @@ pytest.importorskip("scipy")
 
 from rh import units
 from rh.tradeoff import run
+from rh.units import UnitWarning
 
 
 def _spec(expr, *, unit="mm", a="mm", b="mm"):
@@ -30,6 +32,12 @@ def test_without_pint_nothing_is_checked(monkeypatch):
         units._registry.cache_clear()
 
 
+def _run_strictly(spec):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UnitWarning)
+        return run(spec, n=10)
+
+
 @pytest.mark.parametrize(
     "expr, kw",
     [
@@ -39,6 +47,12 @@ def test_without_pint_nothing_is_checked(monkeypatch):
         ("sqrt(a * b) + max(a, b)", {}),
         ("a / 10 + b", {"unit": "cm", "b": "cm"}),  # a number converts
         ("a + 5", {}),  # 5 takes the unit it is added to
+        ("9.81 * a", {"unit": "N", "a": "kg"}),  # a number that carries units
+        ("exp(-a / 30)", {"unit": "1", "a": "s"}),
+        ("a * b", {"unit": "px", "a": "mm", "b": "px/mm"}),
+        ("a * b", {"unit": "mm", "a": "px", "b": "mm/px"}),
+        ("a ^ (1 / 2) * b ^ (1 / 2)", {}),
+        ("1 / a", {"unit": "s", "a": "fps"}),  # a unit Pint would misread
         ("sin(a * pi / 180) * b", {"a": "deg"}),
         ("a ** 2 + b * b", {"unit": "mm^2"}),
         ("a + b", {"unit": "USD_of_2026", "a": "widgets", "b": None}),  # unreadable
@@ -48,7 +62,7 @@ def test_without_pint_nothing_is_checked(monkeypatch):
 )
 def test_what_can_be_right_passes(expr, kw):
     pytest.importorskip("pint")
-    run(_spec(expr, **kw), n=10)
+    _run_strictly(_spec(expr, **kw))
 
 
 @pytest.mark.parametrize(
@@ -65,17 +79,29 @@ def test_what_can_be_right_passes(expr, kw):
         ("2 ** a", {"unit": None}, "exponent"),
     ],
 )
-def test_what_cannot_be_right_is_refused(expr, kw, message):
+def test_what_cannot_be_right_is_warned_about_and_still_runs(expr, kw, message):
     pytest.importorskip("pint")
-    with pytest.raises(ValueError, match=message):
-        run(_spec(expr, **kw), n=10)
+    with pytest.warns(UnitWarning, match=message):
+        out = run(_spec(expr, **kw), n=10)
+    assert len(out.samples["base"]["y"]) == 10
 
 
-def test_an_inferred_unit_is_carried_to_the_next_relation():
+@pytest.mark.parametrize("expr", ["np.exp(a)", "exp()", "a ** 'x'"])
+def test_an_expression_the_runner_refuses_is_refused_by_the_runner(expr):
+    with pytest.raises((ValueError, TypeError)):
+        run(_spec(expr), n=10)
+
+
+def test_an_inferred_unit_is_carried_only_when_it_can_be_told():
     pytest.importorskip("pint")
-    spec = _spec("a * b", unit=None)
+    spec = _spec("a * b")
     del spec["variables"]["y"]["unit"]
     spec["variables"]["z"] = {"kind": "derived", "unit": "mm"}
     spec["relations"]["z"] = {"expr": "y + a"}
-    with pytest.raises(ValueError, match="'z'"):
+    with pytest.warns(UnitWarning, match="'z'"):
         run(spec, n=10)
+    spec["relations"]["y"] = {"expr": "a / 10"}  # now in cm, or anything: unknown
+    spec["variables"]["b"]["unit"] = "cm"
+    spec["variables"]["z"]["unit"] = "cm"
+    spec["relations"]["z"] = {"expr": "y + b"}
+    _run_strictly(spec)

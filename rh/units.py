@@ -1,33 +1,43 @@
-"""Unit checks of a tradeoff spec's ``expr`` relations, when Pint is installed.
+"""Unit warnings for a tradeoff spec's ``expr`` relations, when Pint is installed.
 
 The runner computes with bare numbers, so a relation that mixes dimensions, or
-(with nothing in it that could convert) scales such as cm and mm, gives a wrong
-answer without a word. :func:`check_units` finds that before the run. It needs
-the ``units`` extra of ``rh`` and does nothing without it.
+scales such as cm and mm, gives a wrong answer without a word. :func:`check_units`
+warns about that (:class:`UnitWarning`) before the run. It needs the ``units``
+extra of ``rh`` and does nothing without it. To stop on a finding instead::
 
-What is checked, per ``expr`` relation:
+    warnings.filterwarnings("error", category=UnitWarning)
 
-- dimensions: of sums, comparisons, ``min``/``max``, function arguments and the
-  result against the target's ``unit``;
-- scale, only in a relation with no number (``pi`` included) to convert with.
+What is checked, per ``expr`` relation: sums, comparisons, ``min``/``max``,
+arguments of ``exp``, ``log`` and trigonometry, exponents, and the result against
+the target's ``unit``. Scale is checked only in a relation with no number in it.
 
-What is not: variables without a ``unit`` (or with one Pint does not know), ``fn``
-relations, and offset units such as ``degC``. Whatever cannot be told passes.
-Counting units (``px``, ``pixel``) count as pure numbers.
+Whatever cannot be told passes: a variable without a ``unit`` (or with one that is
+unknown here), and anything multiplied or divided by a number, since the number
+may carry a unit (``9.81 * m``, ``t / 30``). ``fn`` relations, ``constraints``,
+offset units such as ``degC`` are not looked at. ``px`` and ``pixel`` count as
+pure numbers.
 """
 
 from __future__ import annotations
 
 import ast
 import math
+import re
+import warnings
 from functools import lru_cache
 from typing import Mapping
 
-_COUNTING_UNITS = ("px", "pixel", "pixels")
+_COUNTING = re.compile(r"\b(?:px|pixels?)\b")
+# strings Pint reads as something a spec is unlikely to mean (foot per second, molar)
+_MISREAD = re.compile(r"\b(?:fps|ppi|dpi|M)\b")
 _ANY = "any"  # a bare number: it takes whatever unit its place asks for
 _DIMENSIONLESS_ARG = ("exp", "log", "log10", "sin", "cos", "tan", "atan")
 _SAME_UNIT_AS_ARG = ("abs", "floor", "ceil", "round")
 _SAME_UNIT_ARGS = ("min", "max", "atan2")
+
+
+class UnitWarning(UserWarning):
+    """A relation whose declared units do not agree with each other."""
 
 
 @lru_cache(maxsize=1)
@@ -44,20 +54,18 @@ def _quantity(ureg, unit):
     if unit is None:
         return None
     text = str(unit).strip()
-    if text in _COUNTING_UNITS:
-        text = "count"
+    if _MISREAD.search(text):
+        return None
     try:
-        q = ureg.Quantity(1.0, ureg.parse_units(text))
-        q.to_base_units()  # offset and logarithmic units cannot be multiplied
-        if not q._is_multiplicative:
-            return None
+        q = ureg.Quantity(1.0, ureg.parse_units(_COUNTING.sub("count", text)))
+        q * q  # offset and logarithmic units cannot be multiplied
     except Exception:  # Pint raises many kinds for a unit it cannot read
         return None
     return q
 
 
 def check_units(spec: Mapping, order: list[str]) -> None:
-    """Raise ``ValueError`` for a relation of ``spec`` whose units cannot be right.
+    """Warn for each relation of ``spec`` whose units cannot be right.
 
     ``order`` lists the derived variables with each after those it reads.
     """
@@ -70,30 +78,34 @@ def check_units(spec: Mapping, order: list[str]) -> None:
         expr = spec["relations"][target].get("expr")
         if expr is None:
             continue
-        tree = ast.parse(expr.replace("^", "**"), mode="eval")
-        converts = any(
-            (isinstance(n, ast.Constant) and not _is_exponent(tree, n))
-            or (isinstance(n, ast.Name) and n.id == "pi" and n.id not in variables)
-            for n in ast.walk(tree)
-        )
-        walk = _Walker(ureg, known, strict_scale=not converts)
         try:
-            found = walk(tree.body)
-            declared = known.get(target)
-            if declared is None:
-                if "unit" not in variables.get(target, {}):
-                    known[target] = None if found is _ANY else found
-            elif found is not None and found is not _ANY:
-                walk.agree(found, declared, "the result", "the declared unit")
+            _check_relation(ureg, known, variables, target, expr)
         except _Mismatch as e:
-            raise ValueError(f"units of {target!r} = {expr!r}: {e}") from None
+            warnings.warn(f"units of {target!r} = {expr!r}: {e}", UnitWarning, stacklevel=3)
+        except Exception:  # an expression `evaluate` will refuse, or Pint: never ours to raise
+            continue
 
 
-def _is_exponent(tree, node) -> bool:
-    return any(
-        isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow) and n.right is node
+def _check_relation(ureg, known, variables, target, expr) -> None:
+    tree = ast.parse(expr.replace("^", "**"), mode="eval")
+    exponents = {
+        id(n)
+        for power in ast.walk(tree)
+        if isinstance(power, ast.BinOp) and isinstance(power.op, ast.Pow)
+        for n in ast.walk(power.right)
+    }
+    converts = any(
+        (isinstance(n, ast.Constant) and id(n) not in exponents)
+        or (isinstance(n, ast.Name) and n.id == "pi" and n.id not in variables)
         for n in ast.walk(tree)
     )
+    walk = _Walker(ureg, known, strict_scale=not converts)
+    found = walk(tree.body)
+    declared = known.get(target)
+    if "unit" not in variables.get(target, {}):  # carried on to who reads it
+        known[target] = None if found is _ANY else found
+    elif declared is not None and found is not None and found is not _ANY:
+        walk.agree(found, declared, "the result", "the declared unit")
 
 
 class _Mismatch(Exception):
@@ -133,7 +145,7 @@ class _Walker:
         """A value that must be a pure number: an exponent, an argument of ``exp``."""
         if value is None or value is _ANY:
             return
-        self.agree(value, self.one(), what, "what is needed there")
+        self.agree(value, self.one(), what, "a pure number is needed, not")
 
     def __call__(self, node):
         if isinstance(node, ast.Constant):
@@ -149,7 +161,7 @@ class _Walker:
             return self.one()
         if isinstance(node, ast.BinOp):
             return self.binary(node)
-        if isinstance(node, ast.Call):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.args:
             return self.call(node.func.id, [self(a) for a in node.args])
         return None
 
@@ -166,12 +178,10 @@ class _Walker:
                 self.pure(left, "the base of a variable exponent")
                 return None if left is None else self.one()
             return None if left is None else left**power
-        if left is None or right is None:
-            return None
         if left is _ANY and right is _ANY:
             return _ANY
-        left = self.one() if left is _ANY else left
-        right = self.one() if right is _ANY else right
+        if left is None or right is None or left is _ANY or right is _ANY:
+            return None  # a number may carry a unit: nothing can be told
         if isinstance(node.op, ast.Mult):
             return left * right
         if isinstance(node.op, ast.Div):
@@ -196,9 +206,16 @@ class _Walker:
 
 
 def _number(node):
+    """The value of an expression made of numbers only, such as ``1 / 3``; else None."""
     if isinstance(node, ast.Constant):
-        return node.value
-    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return node.value if isinstance(node.value, (int, float)) else None
+    if isinstance(node, ast.UnaryOp):
         inner = _number(node.operand)
-        return None if inner is None else -inner
+        return None if inner is None else -inner if isinstance(node.op, ast.USub) else inner
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+        left, right = _number(node.left), _number(node.right)
+        if left is None or right is None or (isinstance(node.op, ast.Div) and not right):
+            return None
+        ops = {ast.Add: left.__add__, ast.Sub: left.__sub__, ast.Mult: left.__mul__, ast.Div: left.__truediv__}
+        return ops[type(node.op)](right)
     return None

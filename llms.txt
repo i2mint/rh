@@ -2,11 +2,10 @@
 
 > Reactive Html Framework - Transform variable relationships into interactive web apps
 
-
 ## Pages
 
 - [RH - Reactive Html Framework](index.html.md): Transform variable relationships into interactive web applications with real-time updates.
-- [API reference](api.html.md): | &#96;rh&#96;   | RH (Reactive Html Framework) - Transform variable relationships into interactive web apps...
+- [API reference](api.html.md): | rh | RH (Reactive Html Framework) - Transform variable relationships into interactive web apps. |
 - [rh](_autosummary/rh.html.md): RH (Reactive Html Framework) - Transform variable relationships into interactive web apps.
 - [rh.conftest](_autosummary/rh.conftest.html.md): Skip doctest collection of modules whose optional dependencies are absent.
 - [rh.core](_autosummary/rh.core.html.md): Core RH (Reactive Html Framework) module.
@@ -15,9 +14,10 @@
 - [rh.generators.html](_autosummary/rh.generators.html.html.md): HTML Generator for creating complete web applications from mesh configurations.
 - [rh.spec](_autosummary/rh.spec.html.md): Spec module for parsing different mesh formats
 - [rh.templates](_autosummary/rh.templates.html.md): Templates directory marker
-- [rh.tradeoff](_autosummary/rh.tradeoff.html.md): Headless runner for a &#96;tradeoff-model/0.1&#96; spec.
+- [rh.tradeoff](_autosummary/rh.tradeoff.html.md): Headless runner for a tradeoff-model/0.1 spec.
+- [rh.tradeoff_queries](_autosummary/rh.tradeoff_queries.html.md): Queries over a tradeoff-model/0.1 spec, beyond a plain run.
 - [rh.util](_autosummary/rh.util.html.md): Utility functions for the RH framework.
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-30 22:11 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 06:57 UTC from commit b949141 on branch master, for rh 0....
 
 ## Optional
 

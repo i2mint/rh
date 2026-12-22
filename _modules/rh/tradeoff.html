@@ -212,6 +212,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/rh.spec.html">rh.spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/rh.templates.html">rh.templates</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/rh.tradeoff.html">rh.tradeoff</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/rh.tradeoff_queries.html">rh.tradeoff_queries</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/rh.util.html">rh.util</a></li>
 </ul>
 </li>
@@ -275,6 +276,7 @@
 <span class="sd">Extensions beyond the 0.1 schema, both optional: ``x-scenarios`` (named</span>
 <span class="sd">scenarios whose ``set`` overrides a variable's ``dist`` or value) and</span>
 <span class="sd">``x-report`` (``outputs``, ``thresholds``, ``sensitivity_of``). A scenario's</span>
+<span class="sd">The spec's ``objectives`` are reported as a Pareto front over the scenarios.</span>
 <span class="sd">``set`` maps a non-derived variable to a number (a design value or a point</span>
 <span class="sd">value) or to ``{dist: ...}`` (only for ``assumption``/``unknown`` variables);</span>
 <span class="sd">anything else is an error. Scenarios share one uniform sample, so differences</span>
@@ -286,6 +288,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
@@ -421,11 +424,17 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_beta</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Beta on (0, 1) whose 5th and 95th percentiles are ``p5`` and ``p95``."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">beta</span>
+
+    <span class="k">return</span> <span class="n">beta</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="o">*</span><span class="n">_beta_shape</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="s2">"p5"</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="s2">"p95"</span><span class="p">]))</span>
+
+
+<span class="nd">@functools</span><span class="o">.</span><span class="n">lru_cache</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_beta_shape</span><span class="p">(</span><span class="n">lo</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">hi</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
     <span class="n">np</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_np</span><span class="p">()</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">least_squares</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">beta</span>
 
-    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="s2">"p5"</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="s2">"p95"</span><span class="p">]</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">lo</span> <span class="o">&lt;</span> <span class="n">hi</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"beta needs 0 &lt; p5 &lt; p95 &lt; 1, got </span><span class="si">{</span><span class="n">lo</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">hi</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
@@ -436,7 +445,7 @@
     <span class="n">fit</span> <span class="o">=</span> <span class="n">least_squares</span><span class="p">(</span><span class="n">resid</span><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">fun</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"could not fit a beta to p5=</span><span class="si">{</span><span class="n">lo</span><span class="si">}</span><span class="s2">, p95=</span><span class="si">{</span><span class="n">hi</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">beta</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">x</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">x</span><span class="p">)))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_uniform</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
@@ -470,6 +479,21 @@
     <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"presets"</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">k</span><span class="p">,</span> <span class="s2">"set"</span><span class="p">:</span> <span class="n">v</span><span class="p">}</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"presets"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
     <span class="k">return</span> <span class="p">{</span><span class="s2">"base"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="s2">"base"</span><span class="p">,</span> <span class="s2">"set"</span><span class="p">:</span> <span class="p">{}}}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_objectives</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""``[(variable id, +1 to maximize or -1 to minimize)]`` from ``objectives``."""</span>
+    <span class="n">signs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"maximize"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minimize"</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">}</span>
+    <span class="n">goals</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">goal</span> <span class="ow">in</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"objectives"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">goal</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">goal</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">items</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">signs</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"an objective is </span><span class="se">{{</span><span class="s2">maximize|minimize: id</span><span class="se">}}</span><span class="s2">, got </span><span class="si">{</span><span class="n">goal</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">sense</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">items</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"variables"</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"objective names unknown variable </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">goals</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">signs</span><span class="p">[</span><span class="n">sense</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">goals</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_overrides</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">overrides</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -540,6 +564,7 @@
     <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">uncertain</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
     <span class="n">labels</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">uniforms</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>  <span class="c1"># the shared draw, per uncertain input</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
@@ -605,6 +630,49 @@
             <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
                 <span class="n">row</span><span class="p">[</span><span class="s2">"all"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">logical_and</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">ok</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
             <span class="n">out</span><span class="p">[</span><span class="n">sc</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
+<div class="viewcode-block" id="TradeoffResult.objectives">
+<a class="viewcode-back" href="../../_autosummary/rh.tradeoff.html#rh.tradeoff.TradeoffResult.objectives">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">objectives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">percentile</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">50</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""``{scenario: {"values": {id: value}, "pareto": bool, "dominated_by": [...]}}``.</span>
+
+<span class="sd">        Reads the spec's ``objectives`` (``[{maximize: id}, {minimize: id}]``). Each</span>
+<span class="sd">        scenario is summarised by the given percentile of every objective; it is on</span>
+<span class="sd">        the Pareto front unless another scenario is at least as good on all of them</span>
+<span class="sd">        and better on one. A scenario with a NaN value is never on the front.</span>
+<span class="sd">        ``constraints`` are not applied here (see :meth:`feasibility`). Empty when</span>
+<span class="sd">        the spec has no objectives.</span>
+<span class="sd">        """</span>
+        <span class="n">np</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_np</span><span class="p">()</span>
+        <span class="n">goals</span> <span class="o">=</span> <span class="n">_objectives</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">spec</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">goals</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">{}</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">sc</span><span class="p">:</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">env</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">percentile</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">goals</span><span class="p">}</span>
+            <span class="k">for</span> <span class="n">sc</span><span class="p">,</span> <span class="n">env</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">samples</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+        <span class="n">score</span> <span class="o">=</span> <span class="p">{</span><span class="n">sc</span><span class="p">:</span> <span class="p">[</span><span class="n">sign</span> <span class="o">*</span> <span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">sign</span> <span class="ow">in</span> <span class="n">goals</span><span class="p">]</span> <span class="k">for</span> <span class="n">sc</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="n">valid</span> <span class="o">=</span> <span class="p">[</span><span class="n">sc</span> <span class="k">for</span> <span class="n">sc</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">score</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isnan</span><span class="p">,</span> <span class="n">x</span><span class="p">))]</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">dominates</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+            <span class="c1"># differences at rounding level are ties</span>
+            <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">score</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">score</span><span class="p">[</span><span class="n">b</span><span class="p">])</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">rel_tol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">)</span>
+            <span class="p">]</span>
+            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">x</span> <span class="o">&gt;</span> <span class="n">y</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">)</span>
+
+        <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">sc</span> <span class="ow">in</span> <span class="n">score</span><span class="p">:</span>
+            <span class="n">by</span> <span class="o">=</span> <span class="p">[</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">valid</span> <span class="k">if</span> <span class="n">sc</span> <span class="ow">in</span> <span class="n">valid</span> <span class="ow">and</span> <span class="n">dominates</span><span class="p">(</span><span class="n">o</span><span class="p">,</span> <span class="n">sc</span><span class="p">)]</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">sc</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"values"</span><span class="p">:</span> <span class="n">values</span><span class="p">[</span><span class="n">sc</span><span class="p">],</span>
+                <span class="s2">"pareto"</span><span class="p">:</span> <span class="n">sc</span> <span class="ow">in</span> <span class="n">valid</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">by</span><span class="p">,</span>
+                <span class="s2">"dominated_by"</span><span class="p">:</span> <span class="n">by</span><span class="p">,</span>
+            <span class="p">}</span>
         <span class="k">return</span> <span class="n">out</span></div>
 
 
@@ -724,7 +792,8 @@
                 <span class="n">val</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="n">a</span><span class="p">:</span> <span class="n">env</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="p">})</span>
             <span class="n">env</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">val</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
         <span class="n">samples</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">env</span>
-    <span class="k">return</span> <span class="n">TradeoffResult</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">samples</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">uncertain</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span></div>
+    <span class="n">drawn</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">uniforms</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">return</span> <span class="n">TradeoffResult</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">samples</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">uncertain</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">drawn</span><span class="p">)</span></div>
 
 
 
@@ -738,7 +807,7 @@
 <div class="viewcode-block" id="render_markdown">
 <a class="viewcode-back" href="../../_autosummary/rh.tradeoff.html#rh.tradeoff.render_markdown">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">render_markdown</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">TradeoffResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Markdown report: percentile table, threshold shares, variance shares."""</span>
+<span class="w">    </span><span class="sd">"""Markdown report: percentiles, thresholds, constraints, objectives, variance."""</span>
     <span class="n">summ</span><span class="p">,</span> <span class="n">shares</span><span class="p">,</span> <span class="n">var</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(),</span> <span class="n">result</span><span class="o">.</span><span class="n">shares</span><span class="p">(),</span> <span class="n">result</span><span class="o">.</span><span class="n">variance_shares</span><span class="p">()</span>
     <span class="n">outs</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">report</span><span class="p">[</span><span class="s2">"outputs"</span><span class="p">]</span>
     <span class="n">thr</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">shares</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="p">{}))</span>
@@ -781,6 +850,24 @@
                 <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">feas</span><span class="p">[</span><span class="n">sc</span><span class="p">][</span><span class="n">c</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">%"</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">)</span>
                 <span class="o">+</span> <span class="s2">" |"</span>
             <span class="p">)</span>
+    <span class="n">front</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">objectives</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">front</span><span class="p">:</span>
+        <span class="n">goals</span> <span class="o">=</span> <span class="n">_objectives</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">spec</span><span class="p">)</span>
+        <span class="n">heads</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'max'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'min'</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> (p50)"</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">goals</span><span class="p">]</span>
+        <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"Objectives by scenario, and the Pareto front:"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
+        <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"| Scenario | "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">heads</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" | Front |"</span><span class="p">]</span>
+        <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"|"</span> <span class="o">+</span> <span class="s2">"---|"</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">heads</span><span class="p">))]</span>
+        <span class="k">for</span> <span class="n">sc</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">front</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">cells</span> <span class="o">=</span> <span class="p">[</span><span class="n">_fmt</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"values"</span><span class="p">][</span><span class="n">i</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">goals</span><span class="p">]</span>
+            <span class="n">by</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="n">o</span><span class="p">]</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">row</span><span class="p">[</span><span class="s2">"dominated_by"</span><span class="p">])</span>
+            <span class="n">undefined</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isnan</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="s2">"values"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+            <span class="n">note</span> <span class="o">=</span> <span class="s2">"undefined"</span> <span class="k">if</span> <span class="n">undefined</span> <span class="k">else</span> <span class="p">(</span><span class="s2">"yes"</span> <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">"pareto"</span><span class="p">]</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="n">note</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"dominated by </span><span class="si">{</span><span class="n">by</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">by</span> <span class="k">else</span> <span class="n">note</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"| </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="n">sc</span><span class="p">]</span><span class="si">}</span><span class="s2"> | "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">" | </span><span class="si">{</span><span class="n">note</span><span class="si">}</span><span class="s2"> |"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"constraints"</span><span class="p">):</span>
+            <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"The front does not take the constraints into account."</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">uncertain</span><span class="p">:</span>
         <span class="n">target</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sensitivity_of"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">outs</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
         <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span>
@@ -826,7 +913,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="../../_static/documentation_options.js?v=a39b7224"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

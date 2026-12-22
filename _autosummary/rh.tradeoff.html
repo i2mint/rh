@@ -7,7 +7,7 @@
 <link rel="alternate" type="text/markdown" href="rh.tradeoff.html.md">
 <link rel="describedby" href="../llms.txt" type="text/markdown">
 <link rel="alternate" type="text/markdown" href="rh.tradeoff.html.md">
-<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="rh.util" href="rh.util.html"><link rel="prev" title="rh.templates" href="rh.templates.html">
+<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="rh.tradeoff_queries" href="rh.tradeoff_queries.html"><link rel="prev" title="rh.templates" href="rh.templates.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>rh.tradeoff - rh</title>
@@ -215,6 +215,7 @@
 <li class="toctree-l3"><a class="reference internal" href="rh.spec.html">rh.spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="rh.templates.html">rh.templates</a></li>
 <li class="toctree-l3 current current-page"><a class="current reference internal" href="#">rh.tradeoff</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rh.tradeoff_queries.html">rh.tradeoff_queries</a></li>
 <li class="toctree-l3"><a class="reference internal" href="rh.util.html">rh.util</a></li>
 </ul>
 </li>
@@ -284,6 +285,7 @@ reports per-output percentiles, threshold shares and first-order variance shares
 <p>Extensions beyond the 0.1 schema, both optional: <code class="docutils literal notranslate"><span class="pre">x-scenarios</span></code> (named
 scenarios whose <code class="docutils literal notranslate"><span class="pre">set</span></code> overrides a variable’s <code class="docutils literal notranslate"><span class="pre">dist</span></code> or value) and
 <code class="docutils literal notranslate"><span class="pre">x-report</span></code> (<code class="docutils literal notranslate"><span class="pre">outputs</span></code>, <code class="docutils literal notranslate"><span class="pre">thresholds</span></code>, <code class="docutils literal notranslate"><span class="pre">sensitivity_of</span></code>). A scenario’s
+The spec’s <code class="docutils literal notranslate"><span class="pre">objectives</span></code> are reported as a Pareto front over the scenarios.
 <code class="docutils literal notranslate"><span class="pre">set</span></code> maps a non-derived variable to a number (a design value or a point
 value) or to <code class="docutils literal notranslate"><span class="pre">{dist:</span> <span class="pre">...}</span></code> (only for <code class="docutils literal notranslate"><span class="pre">assumption</span></code>/<code class="docutils literal notranslate"><span class="pre">unknown</span></code> variables);
 anything else is an error. Scenarios share one uniform sample, so differences
@@ -304,7 +306,7 @@ scenario. Needs numpy, scipy and PyYAML (the <code class="docutils literal notra
 <td><p>Return a spec dict from a dict, or a <code class="docutils literal notranslate"><span class="pre">.yaml</span></code>/<code class="docutils literal notranslate"><span class="pre">.yml</span></code>/<code class="docutils literal notranslate"><span class="pre">.json</span></code> path.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#rh.tradeoff.render_markdown" title="rh.tradeoff.render_markdown"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_markdown</span></code></a>(result)</p></td>
-<td><p>Markdown report: percentile table, threshold shares, variance shares.</p></td>
+<td><p>Markdown report: percentiles, thresholds, constraints, objectives, variance.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#rh.tradeoff.run" title="rh.tradeoff.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a>(spec[, n, seed, scenarios, functions, ...])</p></td>
 <td><p>Run a <code class="docutils literal notranslate"><span class="pre">tradeoff-model/0.1</span></code> spec headless and return a <code class="docutils literal notranslate"><span class="pre">TradeoffResult</span></code>.</p></td>
@@ -324,7 +326,7 @@ scenario. Needs numpy, scipy and PyYAML (the <code class="docutils literal notra
 </div>
 <dl class="py class">
 <dt class="sig sig-object py" id="rh.tradeoff.TradeoffResult">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">rh.tradeoff.</span></span><span class="sig-name descname"><span class="pre">TradeoffResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uncertain</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#TradeoffResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.TradeoffResult" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">rh.tradeoff.</span></span><span class="sig-name descname"><span class="pre">TradeoffResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uncertain</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uniforms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#TradeoffResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.TradeoffResult" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Samples (<code class="docutils literal notranslate"><span class="pre">{scenario:</span> <span class="pre">{variable:</span> <span class="pre">array}}</span></code>) plus the spec and run settings.</p>
 <dl class="field-list simple">
@@ -334,6 +336,23 @@ scenario. Needs numpy, scipy and PyYAML (the <code class="docutils literal notra
 <span class="sig-name descname"><span class="pre">feasibility</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#TradeoffResult.feasibility"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.TradeoffResult.feasibility" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">{scenario:</span> <span class="pre">{constraint</span> <span class="pre">label:</span> <span class="pre">share</span> <span class="pre">of</span> <span class="pre">cases</span> <span class="pre">satisfying</span> <span class="pre">it,</span> <span class="pre">&quot;all&quot;:</span> <span class="pre">...}}</span></code>.</p>
 <p>Reads the spec’s <code class="docutils literal notranslate"><span class="pre">constraints</span></code> (<code class="docutils literal notranslate"><span class="pre">{expr,</span> <span class="pre">label}</span></code>, <code class="docutils literal notranslate"><span class="pre">expr</span></code> a comparison).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="rh.tradeoff.TradeoffResult.objectives">
+<span class="sig-name descname"><span class="pre">objectives</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">percentile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#TradeoffResult.objectives"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.TradeoffResult.objectives" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{scenario:</span> <span class="pre">{&quot;values&quot;:</span> <span class="pre">{id:</span> <span class="pre">value},</span> <span class="pre">&quot;pareto&quot;:</span> <span class="pre">bool,</span> <span class="pre">&quot;dominated_by&quot;:</span> <span class="pre">[...]}}</span></code>.</p>
+<p>Reads the spec’s <code class="docutils literal notranslate"><span class="pre">objectives</span></code> (<code class="docutils literal notranslate"><span class="pre">[{maximize:</span> <span class="pre">id},</span> <span class="pre">{minimize:</span> <span class="pre">id}]</span></code>). Each
+scenario is summarised by the given percentile of every objective; it is on
+the Pareto front unless another scenario is at least as good on all of them
+and better on one. A scenario with a NaN value is never on the front.
+<code class="docutils literal notranslate"><span class="pre">constraints</span></code> are not applied here (see <a class="reference internal" href="#rh.tradeoff.TradeoffResult.feasibility" title="rh.tradeoff.TradeoffResult.feasibility"><code class="xref py py-meth docutils literal notranslate"><span class="pre">feasibility()</span></code></a>). Empty when
+the spec has no objectives.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -420,7 +439,7 @@ first-order Sobol estimate; no linearity or product-form assumption).</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="rh.tradeoff.render_markdown">
 <span class="sig-prename descclassname"><span class="pre">rh.tradeoff.</span></span><span class="sig-name descname"><span class="pre">render_markdown</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/rh/tradeoff.html#render_markdown"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rh.tradeoff.render_markdown" title="Link to this definition">¶</a></dt>
-<dd><p>Markdown report: percentile table, threshold shares, variance shares.</p>
+<dd><p>Markdown report: percentiles, thresholds, constraints, objectives, variance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -451,12 +470,12 @@ names are its inputs, and which must work on numpy arrays) comes from
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="rh.util.html">
+          <a class="next-page" href="rh.tradeoff_queries.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">rh.util</div>
+                <div class="title">rh.tradeoff_queries</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -500,6 +519,7 @@ names are its inputs, and which must work on numpy arrays) comes from
 <li><a class="reference internal" href="#">rh.tradeoff</a><ul>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult"><code class="docutils literal notranslate"><span class="pre">TradeoffResult</span></code></a><ul>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.feasibility"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.feasibility()</span></code></a></li>
+<li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.objectives"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.objectives()</span></code></a></li>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.shares"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.shares()</span></code></a></li>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.summary"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.summary()</span></code></a></li>
 <li><a class="reference internal" href="#rh.tradeoff.TradeoffResult.variance_shares"><code class="docutils literal notranslate"><span class="pre">TradeoffResult.variance_shares()</span></code></a></li>
@@ -521,7 +541,7 @@ names are its inputs, and which must work on numpy arrays) comes from
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="../_static/documentation_options.js?v=a39b7224"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

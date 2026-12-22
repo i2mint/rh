@@ -19,7 +19,7 @@ Main class for building reactive mesh applications.
 A mesh defines relationships between variables through functions,
 enabling bidirectional dependencies and real-time updates in web interfaces.
 
-#### build_app(, title='Mesh App', serve=False, port=8080, app_name=None, embed_rjsf=False, meta=None)
+#### build_app(`*`, title='Mesh App', serve=False, port=8080, app_name=None, embed_rjsf=False, meta=None)
 
 Generate complete HTML app with all assets bundled.
 

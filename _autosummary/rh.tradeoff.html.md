@@ -27,6 +27,7 @@ True
 Extensions beyond the 0.1 schema, both optional: `x-scenarios` (named
 scenarios whose `set` overrides a variable’s `dist` or value) and
 `x-report` (`outputs`, `thresholds`, `sensitivity_of`). A scenario’s
+The spec’s `objectives` are reported as a Pareto front over the scenarios.
 `set` maps a non-derived variable to a number (a design value or a point
 value) or to `{dist: ...}` (only for `assumption`/`unknown` variables);
 anything else is an error. Scenarios share one uniform sample, so differences
@@ -40,7 +41,7 @@ scenario. Needs numpy, scipy and PyYAML (the `tradeoff` extra of rh).
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
 | [`from_uniform`](#rh.tradeoff.from_uniform)(u, dist)                           | Map uniforms in (0, 1) through one `dist` given by percentiles.               |
 | [`load_spec`](#rh.tradeoff.load_spec)(spec)                                 | Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.             |
-| [`render_markdown`](#rh.tradeoff.render_markdown)(result)                         | Markdown report: percentile table, threshold shares, variance shares.         |
+| [`render_markdown`](#rh.tradeoff.render_markdown)(result)                         | Markdown report: percentiles, thresholds, constraints, objectives, variance.  |
 | [`run`](#rh.tradeoff.run)(spec[, n, seed, scenarios, functions, ...]) | Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.       |
 
 ### Classes
@@ -48,7 +49,7 @@ scenario. Needs numpy, scipy and PyYAML (the `tradeoff` extra of rh).
 | [`TradeoffResult`](#rh.tradeoff.TradeoffResult)(spec, samples, n, seed, uncertain)   | Samples (`{scenario: {variable: array}}`) plus the spec and run settings.   |
 |------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
 
-### *class* rh.tradeoff.TradeoffResult(spec, samples, n, seed, uncertain, labels=dict())
+### *class* rh.tradeoff.TradeoffResult(spec, samples, n, seed, uncertain, labels=dict(), uniforms=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -59,6 +60,20 @@ Samples (`{scenario: {variable: array}}`) plus the spec and run settings.
 `{scenario: {constraint label: share of cases satisfying it, "all": ...}}`.
 
 Reads the spec’s `constraints` (`{expr, label}`, `expr` a comparison).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### objectives(`*`, percentile=50)
+
+`{scenario: {"values": {id: value}, "pareto": bool, "dominated_by": [...]}}`.
+
+Reads the spec’s `objectives` (`[{maximize: id}, {minimize: id}]`). Each
+scenario is summarised by the given percentile of every objective; it is on
+the Pareto front unless another scenario is at least as good on all of them
+and better on one. A scenario with a NaN value is never on the front.
+`constraints` are not applied here (see [`feasibility()`](#rh.tradeoff.TradeoffResult.feasibility)). Empty when
+the spec has no objectives.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -77,7 +92,7 @@ Reads the spec’s `constraints` (`{expr, label}`, `expr` a comparison).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-#### variance_shares(output=None, , n_bins=20)
+#### variance_shares(output=None, `*`, n_bins=20)
 
 First-order variance shares: `{scenario: {uncertain input: share}}`.
 
@@ -118,12 +133,12 @@ Return a spec dict from a dict, or a `.yaml`/`.yml`/`.json` path.
 
 ### rh.tradeoff.render_markdown(result)
 
-Markdown report: percentile table, threshold shares, variance shares.
+Markdown report: percentiles, thresholds, constraints, objectives, variance.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### rh.tradeoff.run(spec, n=5000, seed=0, , scenarios=None, functions=None, allow_import=False)
+### rh.tradeoff.run(spec, n=5000, seed=0, `*`, scenarios=None, functions=None, allow_import=False)
 
 Run a `tradeoff-model/0.1` spec headless and return a `TradeoffResult`.
 

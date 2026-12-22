@@ -2,7 +2,6 @@
 
 > Reactive Html Framework - Transform variable relationships into interactive web apps
 
-
 ## Pages in this subsection
 
 - [rh](rh.html.md): RH (Reactive Html Framework) - Transform variable relationships into interactive web apps.
@@ -13,7 +12,8 @@
 - [rh.generators.html](rh.generators.html.html.md): HTML Generator for creating complete web applications from mesh configurations.
 - [rh.spec](rh.spec.html.md): Spec module for parsing different mesh formats
 - [rh.templates](rh.templates.html.md): Templates directory marker
-- [rh.tradeoff](rh.tradeoff.html.md): Headless runner for a &#96;tradeoff-model/0.1&#96; spec.
+- [rh.tradeoff](rh.tradeoff.html.md): Headless runner for a tradeoff-model/0.1 spec.
+- [rh.tradeoff_queries](rh.tradeoff_queries.html.md): Queries over a tradeoff-model/0.1 spec, beyond a plain run.
 - [rh.util](rh.util.html.md): Utility functions for the RH framework.
 
 ## Optional

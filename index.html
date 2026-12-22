@@ -215,6 +215,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.spec.html">rh.spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.templates.html">rh.templates</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.tradeoff.html">rh.tradeoff</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.tradeoff_queries.html">rh.tradeoff_queries</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/rh.util.html">rh.util</a></li>
 </ul>
 </li>
@@ -549,13 +550,15 @@ python<span class="w"> </span>persistent_apps_example.py<span class="w">  </span
 <section id="running-a-tradeoff-model-headless">
 <h2>Running a tradeoff model headless<a class="headerlink" href="#running-a-tradeoff-model-headless" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">rh.run(spec,</span> <span class="pre">n=5000,</span> <span class="pre">seed=0)</span></code> runs a <code class="docutils literal notranslate"><span class="pre">tradeoff-model/0.1</span></code> spec (a dict or a YAML/JSON path) with no UI: relations are evaluated by a whitelisted <code class="docutils literal notranslate"><span class="pre">ast</span></code> walker (no <code class="docutils literal notranslate"><span class="pre">eval</span></code>), <code class="docutils literal notranslate"><span class="pre">assumption</span></code> and <code class="docutils literal notranslate"><span class="pre">unknown</span></code> variables are drawn from one seeded Latin-hypercube sample (shared across scenarios), and the result gives percentiles, threshold shares and first-order variance shares. From a shell: <code class="docutils literal notranslate"><span class="pre">rh</span> <span class="pre">run</span> <span class="pre">model.yaml</span> <span class="pre">--n</span> <span class="pre">5000</span> <span class="pre">--seed</span> <span class="pre">1</span> <span class="pre">--format</span> <span class="pre">md</span></code>. Needs the <code class="docutils literal notranslate"><span class="pre">tradeoff</span></code> extra (numpy, scipy, PyYAML). Optional extensions: <code class="docutils literal notranslate"><span class="pre">x-scenarios</span></code> (per-scenario overrides of a value or <code class="docutils literal notranslate"><span class="pre">dist</span></code>) and <code class="docutils literal notranslate"><span class="pre">x-report</span></code> (<code class="docutils literal notranslate"><span class="pre">outputs</span></code>, <code class="docutils literal notranslate"><span class="pre">thresholds</span></code>, <code class="docutils literal notranslate"><span class="pre">sensitivity_of</span></code>).</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">objectives:</span> <span class="pre">[{maximize:</span> <span class="pre">id},</span> <span class="pre">{minimize:</span> <span class="pre">id}]</span></code> in the spec, the report also marks which scenarios are on the Pareto front (<code class="docutils literal notranslate"><span class="pre">result.objectives()</span></code>). To ask the question backwards, lock every input but one and solve for it over its declared <code class="docutils literal notranslate"><span class="pre">range</span></code>: <code class="docutils literal notranslate"><span class="pre">rh.tradeoff_queries.solve(spec,</span> <span class="pre">&quot;blur&quot;,</span> <span class="pre">1.0,</span> <span class="pre">for_var=&quot;exposure&quot;)</span></code> returns every value of <code class="docutils literal notranslate"><span class="pre">exposure</span></code> at which the median blur is 1.</p>
+<p>To decide what to find out first, <code class="docutils literal notranslate"><span class="pre">rh.tradeoff_queries.value_of_information(spec)</span></code> treats the scenarios as the choices and returns the expected value of perfect information, of knowing each unknown (EVPPI), and of each pilot that has a <code class="docutils literal notranslate"><span class="pre">simulate</span></code> function (EVSI, and ENBS once you price its cost with <code class="docutils literal notranslate"><span class="pre">rates=</span></code>).</p>
 <p class="epythet-aggregates">This documentation as a single file: <a href="rh.md">rh.md</a> (Markdown, for agents).</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-30 22:11 UTC from <a href="https://github.com/i2mint/rh/commit/eb23612c9fe320fba3477b628500dc15f49fdd5d">eb23612</a> (master) · rh 0.0.16 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 06:57 UTC from <a href="https://github.com/i2mint/rh/commit/b949141e99c41d815c3224a3f7829d1cf038ce5e">b949141</a> (master) · rh 0.0.17 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -631,7 +634,7 @@ python<span class="w"> </span>persistent_apps_example.py<span class="w">  </span
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="_static/documentation_options.js?v=a39b7224"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -1,0 +1,13 @@
+rh.tradeoff\_queries
+====================
+
+.. automodule:: rh.tradeoff_queries
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      solve
+      value_of_information
+   

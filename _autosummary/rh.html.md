@@ -25,7 +25,7 @@ Main class for building reactive mesh applications.
 A mesh defines relationships between variables through functions,
 enabling bidirectional dependencies and real-time updates in web interfaces.
 
-#### build_app(, title='Mesh App', serve=False, port=8080, app_name=None, embed_rjsf=False, meta=None)
+#### build_app(`*`, title='Mesh App', serve=False, port=8080, app_name=None, embed_rjsf=False, meta=None)
 
 Generate complete HTML app with all assets bundled.
 
@@ -73,12 +73,13 @@ Run a tradeoff-model/0.1 spec headless; see `rh.tradeoff.run`.
 
 ### Modules
 
-| [`conftest`](rh.conftest.html.md#module-rh.conftest)     | Skip doctest collection of modules whose optional dependencies are absent.   |
-|----------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| [`core`](rh.core.html.md#module-rh.core)             | Core RH (Reactive Html Framework) module.                                    |
-| [`functions`](rh.functions.html.md#module-rh.functions)   | Functions module for JavaScript function resolution                          |
-| [`generators`](rh.generators.html.md#module-rh.generators) | Empty module init                                                            |
-| [`spec`](rh.spec.html.md#module-rh.spec)             | Spec module for parsing different mesh formats                               |
-| [`templates`](rh.templates.html.md#module-rh.templates)   | Templates directory marker                                                   |
-| [`tradeoff`](rh.tradeoff.html.md#module-rh.tradeoff)     | Headless runner for a `tradeoff-model/0.1` spec.                             |
-| [`util`](rh.util.html.md#module-rh.util)             | Utility functions for the RH framework.                                      |
+| [`conftest`](rh.conftest.html.md#module-rh.conftest)                 | Skip doctest collection of modules whose optional dependencies are absent.   |
+|----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`core`](rh.core.html.md#module-rh.core)                         | Core RH (Reactive Html Framework) module.                                    |
+| [`functions`](rh.functions.html.md#module-rh.functions)               | Functions module for JavaScript function resolution                          |
+| [`generators`](rh.generators.html.md#module-rh.generators)             | Empty module init                                                            |
+| [`spec`](rh.spec.html.md#module-rh.spec)                         | Spec module for parsing different mesh formats                               |
+| [`templates`](rh.templates.html.md#module-rh.templates)               | Templates directory marker                                                   |
+| [`tradeoff`](rh.tradeoff.html.md#module-rh.tradeoff)                 | Headless runner for a `tradeoff-model/0.1` spec.                             |
+| [`tradeoff_queries`](rh.tradeoff_queries.html.md#module-rh.tradeoff_queries) | Queries over a `tradeoff-model/0.1` spec, beyond a plain run.                |
+| [`util`](rh.util.html.md#module-rh.util)                         | Utility functions for the RH framework.                                      |

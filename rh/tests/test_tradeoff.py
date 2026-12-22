@@ -1,6 +1,5 @@
 """Tests for the headless tradeoff-model runner."""
 
-import numpy as np
 import pytest
 
 pytest.importorskip("scipy")
@@ -494,6 +493,7 @@ def _product_bet(**extra):
 
 
 def test_grouped_evppi_values_what_neither_unknown_is_worth_alone():
+    import numpy as np
     from rh.tradeoff_queries import value_of_information
 
     out = value_of_information(
@@ -507,6 +507,7 @@ def test_grouped_evppi_values_what_neither_unknown_is_worth_alone():
 
 
 def test_a_pilot_that_informs_two_unknowns_is_valued_through_both():
+    import numpy as np
     from rh.tradeoff_queries import value_of_information
 
     def look(rng, theta, noise):

@@ -29,6 +29,7 @@ def main(argv=None) -> int:
             "summary": result.summary(),
             "shares": result.shares(),
             "variance_shares": result.variance_shares(),
+            "objectives": result.objectives(),
         }, indent=2))  # fmt: skip
     return 0
 

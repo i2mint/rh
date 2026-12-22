@@ -106,3 +106,100 @@ def test_fn_relation():
     assert (r.samples["lo"]["y"] == r.samples["lo"]["a"] + r.samples["lo"]["c"] + 2).all()
     with pytest.raises(ValueError, match="allow_import"):
         run(spec, n=10)
+
+
+GOALS = {
+    "variables": {
+        "x": {"kind": "design", "default": 1, "range": [0, 10]},
+        "gain": {"kind": "derived"},
+        "cost": {"kind": "derived"},
+    },
+    "relations": {"gain": {"expr": "min(x, 6)"}, "cost": {"expr": "x"}},
+    "objectives": [{"maximize": "gain"}, {"minimize": "cost"}],
+    "x-scenarios": {
+        "cheap": {"set": {"x": 2}},
+        "full": {"set": {"x": 6}},
+        "over": {"label": "Over", "set": {"x": 8}},
+        "twin": {"set": {"x": 6}},
+    },
+}
+
+
+def test_objectives_pareto_front():
+    front = run(GOALS, n=10).objectives()
+    assert {k for k, v in front.items() if v["pareto"]} == {"cheap", "full", "twin"}
+    assert front["over"]["dominated_by"] == ["full", "twin"]
+    assert "dominated by full, twin" in run(GOALS, n=10).to_markdown()
+    assert run(SPEC, n=10).objectives() == {}
+
+
+def test_objectives_nan_is_not_on_front():
+    spec = dict(GOALS, relations={"gain": {"expr": "log(x - 5)"}, "cost": {"expr": "x"}})
+    front = run(spec, n=10).objectives()
+    assert not front["cheap"]["pareto"] and front["cheap"]["dominated_by"] == []
+
+
+@pytest.mark.parametrize("bad", [{"most": "gain"}, {"maximize": "nope"}, "gain"])
+def test_bad_objective(bad):
+    with pytest.raises(ValueError, match="objective"):
+        run(dict(GOALS, objectives=[bad]), n=10).objectives()
+
+
+def _solve_spec(expr, **x):
+    var = {"kind": "design", "default": 1, "range": [-4, 4], **x}
+    return {
+        "variables": {"x": var, "y": {"kind": "derived"}},
+        "relations": {"y": {"expr": expr}},
+    }
+
+
+def test_solve_all_roots_and_flat_stretch():
+    from rh.tradeoff_queries import solve
+
+    assert solve(_solve_spec("x * x"), "y", 2, for_var="x", n=10) == pytest.approx(
+        [-(2**0.5), 2**0.5]
+    )
+    assert solve(_solve_spec("min(x, 2)"), "y", 2, for_var="x", n=10) == [2, 4]
+
+
+def test_solve_log_scale_and_scenario():
+    from rh.tradeoff_queries import solve
+
+    spec = _solve_spec("x * 10", scale="log", range=[0.001, 1000])
+    assert solve(spec, "y", 0.05, for_var="x", n=10) == pytest.approx([0.005])
+    k = {"kind": "design", "default": 1}
+    spec = _solve_spec("x * k")
+    spec["variables"]["k"] = k
+    spec["presets"] = {"double": {"k": 2}}
+    assert solve(spec, "y", 3, for_var="x", scenario="double", n=10) == pytest.approx(
+        [1.5]
+    )
+
+
+def test_solve_on_uncertain_percentile():
+    from rh.tradeoff_queries import solve
+
+    spec = dict(SPEC, variables={**SPEC["variables"]})
+    spec["variables"]["k"] = {"kind": "design", "default": 2, "range": [0.1, 100]}
+    (k,) = solve(spec, "y", 100, for_var="k", percentile=90, n=500)
+    at_k = run(dict(spec, **{"x-scenarios": {"s": {"set": {"k": k}}}}), n=500)
+    assert at_k.summary()["s"]["y"]["p90"] == pytest.approx(100)
+
+
+@pytest.mark.parametrize(
+    "kwargs, message",
+    [
+        ({"value": 100}, "no x in"),
+        ({"value": 0.5, "expr": "floor(x)"}, "no x in"),
+        ({"value": 1, "for_var": "y"}, "derived"),
+        ({"value": 1, "over": (2, 1)}, "lo < hi"),
+        ({"value": 1, "scenario": "nope"}, "unknown scenario"),
+    ],
+)
+def test_solve_errors(kwargs, message):
+    from rh.tradeoff_queries import solve
+
+    spec = _solve_spec(kwargs.pop("expr", "x"))
+    kwargs = {"for_var": "x", "n": 10, **kwargs}
+    with pytest.raises(ValueError, match=message):
+        solve(spec, "y", kwargs.pop("value"), **kwargs)

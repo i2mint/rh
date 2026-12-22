@@ -136,9 +136,7 @@ def solve(
         """The end of a flat stretch, between a point off target and one on it."""
         for _ in range(_BISECTIONS):
             mid = (outside + inside) / 2
-            outside, inside = (
-                (outside, mid) if on_target(gap(mid)) else (mid, inside)
-            )
+            outside, inside = (outside, mid) if on_target(gap(mid)) else (mid, inside)
         return inside
 
     def bracket(a: float, ga: float, b: float, gb: float):
@@ -242,9 +240,7 @@ def value_of_information(
     spec = load_spec(spec)
     if bins < 2:
         raise ValueError(f"need bins >= 2, got {bins}")
-    result = run(
-        spec, n=n, seed=seed, functions=functions, allow_import=allow_import
-    )
+    result = run(spec, n=n, seed=seed, functions=functions, allow_import=allow_import)
     if len(result.samples) < 2:
         raise ValueError("a decision needs at least two scenarios or presets")
     name, sign = _net_benefit(spec, net_benefit)
@@ -261,9 +257,7 @@ def value_of_information(
         _, value_of, counts = np.unique(x, return_inverse=True, return_counts=True)
         atom = counts[value_of] * n_bins >= len(x)  # a heavy repeat is its own bin
         cell = (
-            value_of
-            if len(counts) <= n_bins
-            else 2 * np.searchsorted(edges, x) + atom
+            value_of if len(counts) <= n_bins else 2 * np.searchsorted(edges, x) + atom
         )
         _, which = np.unique(cell, return_inverse=True)
         sums = np.zeros((which.max() + 1, nb.shape[1]))
@@ -281,9 +275,7 @@ def value_of_information(
             "value": value(fitted),
             # a tie with the current best is not a change of choice
             "flips": float(
-                np.mean(
-                    fitted.max(axis=1) > fitted[:, best] + 1e-9 * np.abs(nb).max()
-                )
+                np.mean(fitted.max(axis=1) > fitted[:, best] + 1e-9 * np.abs(nb).max())
             ),
             "noise": value(regress(rng.permutation(x))),
         }

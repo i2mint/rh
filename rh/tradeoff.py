@@ -23,6 +23,7 @@ True
 Extensions beyond the 0.1 schema, both optional: ``x-scenarios`` (named
 scenarios whose ``set`` overrides a variable's ``dist`` or value) and
 ``x-report`` (``outputs``, ``thresholds``, ``sensitivity_of``). A scenario's
+The spec's ``objectives`` are reported as a Pareto front over the scenarios.
 ``set`` maps a non-derived variable to a number (a design value or a point
 value) or to ``{dist: ...}`` (only for ``assumption``/``unknown`` variables);
 anything else is an error. Scenarios share one uniform sample, so differences
@@ -34,6 +35,7 @@ scenario. Needs numpy, scipy and PyYAML (the ``tradeoff`` extra of rh).
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import math
 import operator
@@ -163,11 +165,17 @@ def _normal(u, p):
 
 def _beta(u, p):
     """Beta on (0, 1) whose 5th and 95th percentiles are ``p5`` and ``p95``."""
+    from scipy.stats import beta
+
+    return beta.ppf(u, *_beta_shape(p["p5"], p["p95"]))
+
+
+@functools.lru_cache
+def _beta_shape(lo: float, hi: float) -> tuple[float, float]:
     np, _, _ = _np()
     from scipy.optimize import least_squares
     from scipy.stats import beta
 
-    lo, hi = p["p5"], p["p95"]
     if not 0 < lo < hi < 1:
         raise ValueError(f"beta needs 0 < p5 < p95 < 1, got {lo}, {hi}")
 
@@ -178,7 +186,7 @@ def _beta(u, p):
     fit = least_squares(resid, x0=[0.0, 0.0])
     if np.max(np.abs(fit.fun)) > 1e-6:
         raise ValueError(f"could not fit a beta to p5={lo}, p95={hi}")
-    return beta.ppf(u, *np.exp(fit.x))
+    return tuple(map(float, np.exp(fit.x)))
 
 
 def _uniform(u, p):
@@ -373,9 +381,13 @@ class TradeoffResult:
         valid = [sc for sc, x in score.items() if not any(map(math.isnan, x))]
 
         def dominates(a, b):
-            return score[a] != score[b] and all(
-                x >= y for x, y in zip(score[a], score[b])
-            )
+            # differences at rounding level are ties
+            pairs = [
+                (x, y)
+                for x, y in zip(score[a], score[b])
+                if not math.isclose(x, y, rel_tol=1e-9)
+            ]
+            return bool(pairs) and all(x > y for x, y in pairs)
 
         out = {}
         for sc in score:
@@ -508,7 +520,7 @@ def _fmt(x: float) -> str:
 
 
 def render_markdown(result: TradeoffResult) -> str:
-    """Markdown report: percentile table, threshold shares, variance shares."""
+    """Markdown report: percentiles, thresholds, constraints, objectives, variance."""
     summ, shares, var = result.summary(), result.shares(), result.variance_shares()
     outs = result.report["outputs"]
     thr = list(next(iter(shares.values()), {}))
@@ -561,10 +573,14 @@ def render_markdown(result: TradeoffResult) -> str:
         for sc, row in front.items():
             cells = [_fmt(row["values"][i]) for i, _ in goals]
             by = ", ".join(result.labels[o] for o in row["dominated_by"])
-            note = "yes" if row["pareto"] else (f"dominated by {by}" if by else "no")
+            undefined = any(map(math.isnan, row["values"].values()))
+            note = "undefined" if undefined else ("yes" if row["pareto"] else "")
+            note = f"dominated by {by}" if by else note
             lines.append(
                 f"| {result.labels[sc]} | " + " | ".join(cells) + f" | {note} |"
             )
+        if result.spec.get("constraints"):
+            lines += ["", "The front does not take the constraints into account."]
     if result.uncertain:
         target = result.report.get("sensitivity_of") or outs[0]["id"]
         lines += [

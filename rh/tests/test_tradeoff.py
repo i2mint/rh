@@ -159,7 +159,7 @@ def test_solve_all_roots_and_flat_stretch():
     assert solve(_solve_spec("x * x"), "y", 2, for_var="x", n=10) == pytest.approx(
         [-(2**0.5), 2**0.5]
     )
-    assert solve(_solve_spec("min(x, 2)"), "y", 2, for_var="x", n=10) == [2, 4]
+    assert solve(_solve_spec("min(x, 2)"), "y", 2, for_var="x", n=10) == pytest.approx([2, 4])
 
 
 def test_solve_log_scale_and_scenario():
@@ -189,10 +189,12 @@ def test_solve_on_uncertain_percentile():
 @pytest.mark.parametrize(
     "kwargs, message",
     [
-        ({"value": 100}, "no x in"),
-        ({"value": 0.5, "expr": "floor(x)"}, "no x in"),
+        ({"value": 100}, "found no x"),
+        ({"value": 0.5, "expr": "floor(x)"}, "found no x"),
         ({"value": 1, "for_var": "y"}, "derived"),
         ({"value": 1, "over": (2, 1)}, "lo < hi"),
+        ({"value": 1, "grid_points": 1}, "grid_points"),
+        ({"value": float("nan")}, "finite"),
         ({"value": 1, "scenario": "nope"}, "unknown scenario"),
     ],
 )
@@ -203,3 +205,58 @@ def test_solve_errors(kwargs, message):
     kwargs = {"for_var": "x", "n": 10, **kwargs}
     with pytest.raises(ValueError, match=message):
         solve(spec, "y", kwargs.pop("value"), **kwargs)
+
+
+@pytest.mark.parametrize(
+    "expr, value, over, roots",
+    [
+        ("x * 1e-7", 3e-7, (0, 10), [3]),
+        ("x * 1e-3", 5e-7, (0, 1), [5e-4]),
+        ("x * 1e-6", 0, (-4, 4), [0]),
+        ("log(x)", -5, (0, 10), [2.718281828**-5]),
+        ("1 / x", 100, (0, 10), [0.01]),
+        ("sqrt(x - 1.01)", 0.1, (-4, 4), [1.02]),
+        ("min(x, 2.03)", 2.03, (-4, 4), [2.03, 4]),
+        ("max(min(x, 1), x - 0.3)", 1, (-4, 4), [1, 1.3]),
+    ],
+)
+def test_solve_hard_cases(expr, value, over, roots):
+    from rh.tradeoff_queries import solve
+
+    found = solve(_solve_spec(expr), "y", value, for_var="x", over=over, n=10)
+    assert found == pytest.approx(roots, rel=1e-6, abs=1e-12)
+
+
+def test_solve_tiny_log_range():
+    from rh.tradeoff_queries import solve
+
+    spec = _solve_spec("(x * 1000000000) ^ 3", scale="log", range=[1e-10, 1e-7])
+    (x,) = solve(spec, "y", 5, for_var="x", n=10)
+    assert x == pytest.approx(5 ** (1 / 3) * 1e-9, rel=1e-6)
+
+
+def test_solve_reaches_presets_beside_scenarios():
+    from rh.tradeoff_queries import solve
+
+    spec = _solve_spec("x * 2")
+    spec.update({"presets": {"p": {}}, "x-scenarios": {"s": {"set": {}}}})
+    assert solve(spec, "y", 2, for_var="x", scenario="p", n=10) == pytest.approx([1])
+
+
+def test_objectives_rounding_ties_and_notes():
+    spec = dict(
+        GOALS,
+        relations={"gain": {"expr": "(x + 0.2) - x"}, "cost": {"expr": "1"}},
+        constraints=[{"expr": "x <= 1"}],
+    )
+    result = run(spec, n=10)
+    assert all(row["pareto"] for row in result.objectives().values())
+    assert "does not take the constraints" in result.to_markdown()
+
+
+def test_objectives_percentile_over_uncertain_input():
+    spec = dict(SPEC, objectives=[{"maximize": "y"}])
+    result = run(spec, n=500)
+    low, high = (result.objectives(percentile=p) for p in (10, 90))
+    assert low["hi"]["values"]["y"] < high["hi"]["values"]["y"]
+    assert not high["lo"]["pareto"]

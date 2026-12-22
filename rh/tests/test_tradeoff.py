@@ -425,3 +425,30 @@ def test_solve_atol_and_scenario_over_preset():
     spec["variables"]["k"] = {"kind": "design", "default": 1}
     spec.update({"presets": {"s": {"k": 2}}, "x-scenarios": {"s": {"set": {"k": 4}}}})
     assert solve(spec, "y", 2, for_var="x", scenario="s", n=10) == pytest.approx([0.5])
+
+
+@pytest.mark.parametrize("coded", [lambda ok: ok, lambda ok: 1 - ok])
+def test_a_rare_outcome_pilot_is_worth_the_same_however_coded(coded):
+    from rh.tradeoff_queries import value_of_information
+
+    spec = dict(
+        BET,
+        variables={
+            **BET["variables"],
+            "theta": {"kind": "unknown", "dist": {"uniform": {"min": 0, "max": 1}}},
+        },
+        relations={"nb": {"expr": "take * (1 - 100 * (theta < 0.02))"}},
+        pilots={"p": {"simulate": "test"}},
+    )
+    out = value_of_information(
+        spec, functions={"test": lambda rng, theta: coded((theta >= 0.02) * 1.0)}
+    )
+    assert out["pilots"]["p"]["evsi"] == pytest.approx(out["evpi"])
+
+
+def test_a_tie_is_not_a_flip():
+    from rh.tradeoff_queries import value_of_information
+
+    spec = dict(BET, relations={"nb": {"expr": "take * max(theta, 0)"}})
+    out = value_of_information(spec)
+    assert out["best"] == "b" and out["evppi"]["theta"]["flips"] == 0

@@ -224,7 +224,9 @@ def value_of_information(
     worth), ``evppi`` (``{unknown: {value, flips, noise}}``) and ``pilots``.
     ``flips`` is the share of cases where knowing it would change the choice.
     Conditional means are averages over up to ``bins`` quantile bins of the
-    unknown (never fewer than 50 cases per bin), so they are estimates that lean
+    unknown (about 50 cases per bin or more; a heavily repeated value has a bin of
+    its own), so they are estimates. An effect confined to less than 1/``bins`` of
+    the cases is averaged away (raise ``bins`` and ``n`` together). They lean
     upward when designs nearly tie: ``noise`` is what the same estimate gives for
     the values shuffled, and a ``value`` near it is indistinguishable from zero.
 
@@ -256,7 +258,14 @@ def value_of_information(
     def regress(x):
         """``E[net benefit | x]`` for each case and design, by quantile bins of x."""
         edges = np.unique(np.quantile(x, np.linspace(0, 1, n_bins + 1)[1:-1]))
-        _, which = np.unique(np.searchsorted(edges, x), return_inverse=True)
+        _, value_of, counts = np.unique(x, return_inverse=True, return_counts=True)
+        atom = counts[value_of] * n_bins >= len(x)  # a heavy repeat is its own bin
+        cell = (
+            value_of
+            if len(counts) <= n_bins
+            else 2 * np.searchsorted(edges, x) + atom
+        )
+        _, which = np.unique(cell, return_inverse=True)
         sums = np.zeros((which.max() + 1, nb.shape[1]))
         np.add.at(sums, which, nb)
         return (sums / np.bincount(which)[:, None])[which]
@@ -270,7 +279,12 @@ def value_of_information(
         fitted = regress(x)
         return {
             "value": value(fitted),
-            "flips": float(np.mean(fitted.argmax(axis=1) != best)),
+            # a tie with the current best is not a change of choice
+            "flips": float(
+                np.mean(
+                    fitted.max(axis=1) > fitted[:, best] + 1e-9 * np.abs(nb).max()
+                )
+            ),
             "noise": value(regress(rng.permutation(x))),
         }
 

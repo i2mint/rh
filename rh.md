@@ -1,4 +1,4 @@
-> built 2026-12-22 20:39 UTC from 0f8d2db (master) · rh 0.0.20. Details: build_info.json
+> built 2026-12-22 21:05 UTC from 377f0dc (master) · rh 0.0.22. Details: build_info.json
 
 # index.html.md
 
@@ -567,8 +567,8 @@ True
 
 Extensions beyond the 0.1 schema, both optional: `x-scenarios` (named
 scenarios whose `set` overrides a variable’s `dist` or value) and
-`x-report` (`outputs`, `thresholds`, `sensitivity_of`). A scenario’s
-The spec’s `objectives` are reported as a Pareto front over the scenarios.
+`x-report` (`outputs`, `thresholds`, `sensitivity_of`). The spec’s
+`objectives` are reported as a Pareto front over the scenarios. A scenario’s
 `set` maps a non-derived variable to a number (a design value or a point
 value) or to `{dist: ...}` (only for `assumption`/`unknown` variables);
 anything else is an error. Scenarios share one uniform sample, so differences
@@ -914,20 +914,18 @@ Serve a directory using Python’s built-in HTTP server.
 
 # About this build
 
-This documentation was built on **2026-12-22 20:39 UTC** from commit 0f8d2db on branch master, for **rh 0.0.20** (from pyproject.toml).
+This documentation was built on **2026-12-22 21:05 UTC** from commit 377f0dc on branch master, for **rh 0.0.22** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.20) is behind the latest release on PyPI (0.0.21): `pip install rh` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8 |
+| Commit              | 377f0dc8cd5d9d676ccc00cd7d5ef9bbade999f8 |
 | Branch              | master                                   |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.22                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/i2mint/rh             |
 
@@ -936,9 +934,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/rh                                                                     |
-| Run          | 51163739424                                                                   |
+| Run          | 51169061583                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8 (in the history of the built commit) |
+| Event commit | 136e9e6442e5c538bee160c905d3e217c7adfdd3 (in the history of the built commit) |
 
 ## Tools
 
@@ -963,13 +961,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.21, newer than the documented version (0.0.20).
+Latest release: 0.0.22, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8
+git checkout 377f0dc8cd5d9d676ccc00cd7d5ef9bbade999f8
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

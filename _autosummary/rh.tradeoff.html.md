@@ -26,8 +26,8 @@ True
 
 Extensions beyond the 0.1 schema, both optional: `x-scenarios` (named
 scenarios whose `set` overrides a variable’s `dist` or value) and
-`x-report` (`outputs`, `thresholds`, `sensitivity_of`). A scenario’s
-The spec’s `objectives` are reported as a Pareto front over the scenarios.
+`x-report` (`outputs`, `thresholds`, `sensitivity_of`). The spec’s
+`objectives` are reported as a Pareto front over the scenarios. A scenario’s
 `set` maps a non-derived variable to a number (a design value or a point
 value) or to `{dist: ...}` (only for `assumption`/`unknown` variables);
 anything else is an error. Scenarios share one uniform sample, so differences

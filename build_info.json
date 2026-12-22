@@ -1,32 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T20:39:04Z",
+  "built_at": "2026-12-22T21:05:00Z",
   "package": {
     "name": "rh",
-    "version": "0.0.20",
+    "version": "0.0.22",
     "display_name": "rh",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8",
-    "short_commit": "0f8d2db",
+    "commit": "377f0dc8cd5d9d676ccc00cd7d5ef9bbade999f8",
+    "short_commit": "377f0dc",
     "branch": "master",
-    "tags": [],
+    "tags": [
+      "0.0.22"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/rh",
-    "commit_url": "https://github.com/i2mint/rh/commit/0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8",
+    "commit_url": "https://github.com/i2mint/rh/commit/377f0dc8cd5d9d676ccc00cd7d5ef9bbade999f8",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/rh",
-    "sha": "0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8",
+    "sha": "136e9e6442e5c538bee160c905d3e217c7adfdd3",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51163739424",
-    "run_url": "https://github.com/i2mint/rh/actions/runs/51163739424",
+    "run_id": "51169061583",
+    "run_url": "https://github.com/i2mint/rh/actions/runs/51169061583",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +62,14 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.21",
-    "relation": "behind",
+    "latest": "0.0.22",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/rh && cd rh\ngit checkout 0f8d2dbe5f0c1a44c619bdad8f4cf66e044364b8\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/rh && cd rh\ngit checkout 377f0dc8cd5d9d676ccc00cd7d5ef9bbade999f8\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.20) is behind the latest release on PyPI (0.0.21): `pip install rh` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

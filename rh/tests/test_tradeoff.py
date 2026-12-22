@@ -290,7 +290,8 @@ def test_value_of_information_matches_closed_form():
     assert out["evpi"] == pytest.approx(phi0, abs=0.01)
     assert out["evppi"]["theta"]["value"] == pytest.approx(phi0, abs=0.01)
     assert out["evppi"]["theta"]["flips"] == pytest.approx(0.5, abs=0.02)
-    assert out["evppi"]["noise"]["value"] < 0.01
+    irrelevant = out["evppi"]["noise"]
+    assert irrelevant["value"] < irrelevant["noise"] + 0.01 < 0.04
     look = out["pilots"]["look"]
     assert look["evsi"] == pytest.approx(phi0 / 2**0.5, abs=0.015)
     assert look["enbs"] == pytest.approx(look["evsi"] - 0.2)
@@ -315,12 +316,112 @@ def test_value_of_information_minimize_picks_the_cheaper():
         ({"relations": {"nb": {"expr": "log(take * theta)"}}}, "not finite"),
         ({"pilots": {"p": {"simulate": "f"}}}, "allow_import"),
         ({"pilots": {"p": {"simulate": "g"}}}, "must return"),
+        ({"pilots": {"p": {"simulate": "no_rng"}}}, "`rng`"),
+        ({"pilots": {"p": {"simulate": "wants"}}}, "asks for unknown"),
+        ({"pilots": {"p": {"simulate": "nan"}}}, "finite"),
+        ({"pilots": {"p": {"simulate": "reads_nb"}}}, "differ between"),
     ],
 )
 def test_value_of_information_errors(change, message):
     from rh.tradeoff_queries import value_of_information
 
     with pytest.raises(ValueError, match=message):
-        value_of_information(
-            {**BET, **change}, n=50, functions={"g": lambda rng: 1.0}
-        )
+        functions = {
+            "g": lambda rng: 1.0,
+            "no_rng": lambda theta: theta,
+            "wants": lambda rng, nope: nope,
+            "nan": lambda rng, theta: theta * float("nan"),
+            "reads_nb": lambda rng, nb: nb,
+        }
+        value_of_information({**BET, **change}, n=50, functions=functions)
+
+
+def _bet(relation, theta, **extra):
+    variables = {
+        **BET["variables"],
+        "theta": {"kind": "unknown", "dist": theta},
+        "noise": {"kind": "unknown", "dist": {"normal": {"p5": -8.22, "p95": 8.22}}},
+    }
+    return {**BET, "variables": variables, "relations": {"nb": {"expr": relation}}, **extra}
+
+
+@pytest.mark.parametrize(
+    "relation, theta",
+    [
+        ("take * (theta - 1 + noise)", {"lognormal": {"p5": 0.01, "p95": 10}}),
+        ("take * (floor(theta + 0.1) * 10 - 1.5 + noise)", {"uniform": {"min": 0, "max": 1}}),
+    ],
+)
+def test_evppi_holds_for_skewed_and_step_inputs(relation, theta):
+    import numpy as np
+    from rh.tradeoff_queries import value_of_information
+
+    spec = _bet(relation, theta)
+    truth_from = run(dict(spec, relations={"nb": {"expr": relation.replace("+ noise", "")}}), n=200000)
+    given = truth_from.samples["b"]["nb"]  # E[nb | theta]: the noise has mean zero
+    truth = np.maximum(given, 0).mean() - max(given.mean(), 0)
+    out = value_of_information(spec, n=20000)
+    assert out["evppi"]["theta"]["value"] == pytest.approx(truth, rel=0.08)
+    assert out["evppi"]["theta"]["value"] < out["evpi"]
+
+
+def test_flips_are_counted_against_the_best_design():
+    from rh.tradeoff_queries import value_of_information
+
+    spec = dict(BET, relations={"nb": {"expr": "take * (theta + 1)"}})
+    out = value_of_information(spec, n=20000)
+    assert out["best"] == "b"
+    assert out["evppi"]["theta"]["flips"] == pytest.approx(0.159, abs=0.04)
+    assert out["evppi"]["noise"]["value"] <= out["evppi"]["noise"]["noise"] + 0.01
+
+
+def test_yes_no_pilot_and_free_of_order():
+    from rh.tradeoff_queries import value_of_information
+
+    def sign(rng, theta):
+        return (theta > 0).astype(float)
+
+    look = {"simulate": "sign"}
+    one = value_of_information(
+        dict(BET, pilots={"p": look}), functions={"sign": sign}, n=20000
+    )["pilots"]["p"]
+    two = value_of_information(
+        dict(BET, pilots={"q": look, "p": look}), functions={"sign": sign}, n=20000
+    )["pilots"]["p"]
+    assert one == two and one["evsi"] == pytest.approx(0.398942, abs=0.01)
+    assert one["cost"] is None and one["enbs"] is None
+
+
+def test_net_benefit_keeps_the_objective_direction():
+    from rh.tradeoff_queries import value_of_information
+
+    spec = dict(BET, relations={"nb": {"expr": "take"}}, objectives=[{"minimize": "nb"}])
+    assert value_of_information(spec, net_benefit="nb", n=100)["best"] == "a"
+
+
+@pytest.mark.parametrize(
+    "expr, value, over, roots",
+    [
+        ("1 / x", 2, (0, 64), [0.5]),
+        ("log(x)", 0, (0, 128), [1]),
+        ("x * 1e-170", 3e-170, (0, 10), [3]),
+        ("min(x, 2.03) + 1000 - 1000", 2.03, (-4, 4), [2.03, 4]),
+        ("(x - 3.03) / sqrt(abs(x - 3.03) - 0.01) * (x - 7)", 0, (0, 10), [7]),
+    ],
+)
+def test_solve_second_review_cases(expr, value, over, roots):
+    from rh.tradeoff_queries import solve
+
+    found = solve(_solve_spec(expr), "y", value, for_var="x", over=over, n=10)
+    assert found == pytest.approx(roots, rel=1e-6)
+
+
+def test_solve_atol_and_scenario_over_preset():
+    from rh.tradeoff_queries import solve
+
+    spec = _solve_spec("(x + 0.2) - x - 0.2")
+    assert solve(spec, "y", 0, for_var="x", atol=1e-9, n=10) == [-4, 4]
+    spec = _solve_spec("x * k")
+    spec["variables"]["k"] = {"kind": "design", "default": 1}
+    spec.update({"presets": {"s": {"k": 2}}, "x-scenarios": {"s": {"set": {"k": 4}}}})
+    assert solve(spec, "y", 2, for_var="x", scenario="s", n=10) == pytest.approx([0.5])

@@ -1,4 +1,4 @@
-"""Queries over a ``tradeoff-model/0.1`` spec that run it more than once.
+"""Queries over a ``tradeoff-model/0.1`` spec, beyond a plain run.
 
 ``solve`` locks every input but one and finds the value of that one which gives a
 target output ("what exposure gives 1 px of blur?"). ``value_of_information``
@@ -18,8 +18,10 @@ the scenarios (EVPI, EVPPI, EVSI, ENBS), from one shared sample.
 
 from __future__ import annotations
 
-from typing import Callable, Mapping, Sequence
+import inspect
+import zlib
 from pathlib import Path
+from typing import Callable, Mapping, Sequence
 
 from rh.tradeoff import (
     DFLT_N,
@@ -36,7 +38,9 @@ DFLT_GRID_POINTS = 65
 DFLT_TOL = 1e-6
 _SCENARIO = "_solve"
 _BISECTIONS = 60
-DFLT_DEGREE = 3
+DFLT_BINS = 30
+_MIN_PER_BIN = 50
+_ON_TARGET_RTOL = 1e-12
 
 
 def solve(
@@ -52,6 +56,7 @@ def solve(
     seed: int = DFLT_SEED,
     grid_points: int = DFLT_GRID_POINTS,
     tol: float = DFLT_TOL,
+    atol: float = 0.0,
     functions: Mapping[str, Callable] | None = None,
     allow_import: bool = False,
 ) -> list[float]:
@@ -66,6 +71,10 @@ def solve(
     target is not one. A solution the target only touches, or two closer than a
     grid step, can be missed (raise ``grid_points``). A relation's declared
     ``inverse`` and the variable's ``step`` are not used.
+
+    The target counts as reached on a stretch when it is within ``atol``, or
+    1e-12 of ``value``, of it; pass ``atol`` when a flat stretch carries rounding
+    error larger than that (always so for ``value=0``).
 
     ``scenario`` names a scenario or preset whose ``set`` holds the other inputs;
     without it they take their own ``default`` or ``dist``. Raises ``ValueError``
@@ -121,8 +130,7 @@ def solve(
         )
 
     def on_target(g: float) -> bool:
-        # equal up to rounding, at whatever scale the target has
-        return abs(g) <= 16 * np.finfo(float).eps * abs(value)
+        return abs(g) <= max(atol, _ON_TARGET_RTOL * abs(value))
 
     def edge(outside: float, inside: float) -> float:
         """The end of a flat stretch, between a point off target and one on it."""
@@ -136,7 +144,7 @@ def solve(
     def bracket(a: float, ga: float, b: float, gb: float):
         """``(a, ga, b, gb)`` with a sign change between finite gaps, or None."""
         if np.isfinite(ga) and np.isfinite(gb):
-            return (a, ga, b, gb) if ga * gb < 0 else None
+            return (a, ga, b, gb) if np.sign(ga) * np.sign(gb) < 0 else None
         if not np.isfinite(ga) and not np.isfinite(gb):
             return None
         good, g_good, bad = (a, ga, b) if np.isfinite(ga) else (b, gb, a)
@@ -145,7 +153,9 @@ def solve(
             g = gap(mid)
             if not np.isfinite(g):
                 bad = mid
-            elif g * g_good < 0:
+            elif on_target(g):
+                return mid, g, mid, g
+            elif np.sign(g) != np.sign(g_good):
                 if good < mid:
                     return good, g_good, mid, g
                 return mid, g, good, g_good
@@ -170,9 +180,15 @@ def solve(
             if cell is None:
                 continue
             a, ga, b, gb = cell
-            root = brentq(
-                gap, a, b, xtol=np.finfo(float).tiny, maxiter=200, disp=False
-            )
+            if a == b:  # landed on the target while closing in
+                roots.append(float(a))
+                continue
+            try:
+                root = brentq(
+                    gap, a, b, xtol=np.finfo(float).tiny, maxiter=200, disp=False
+                )
+            except ValueError:  # the target is undefined somewhere inside the cell
+                continue
             left = abs(gap(root))
             if on_target(left) or left <= tol * max(abs(ga), abs(gb)):
                 roots.append(float(root))
@@ -191,7 +207,7 @@ def value_of_information(
     *,
     net_benefit: str | None = None,
     rates: Mapping[str, float] | None = None,
-    degree: int = DFLT_DEGREE,
+    bins: int = DFLT_BINS,
     n: int = DFLT_N,
     seed: int = DFLT_SEED,
     functions: Mapping[str, Callable] | None = None,
@@ -200,25 +216,30 @@ def value_of_information(
     """What information is worth to the choice between the spec's scenarios.
 
     Each scenario (or preset) is a design. ``net_benefit`` names the variable to
-    maximise, in one currency; without it, ``x-report.net_benefit``, else the
-    spec's single objective (negated when it is ``minimize``). ``constraints``
+    maximise, in one currency (minimised if the objectives say so); without it,
+    ``x-report.net_benefit``, else the spec's single objective. ``constraints``
     are not applied.
 
     Returns ``best`` (the design to take now), ``evpi`` (the most any study is
-    worth), ``evppi`` (``{unknown: {value, flips}}``; ``flips`` is the share of
-    cases where knowing it would change the choice) and ``pilots``. Conditional
-    means come from a polynomial of the given ``degree`` in the unknown's normal
-    scores (Strong-Oakley-Brennan regression), so they are estimates.
+    worth), ``evppi`` (``{unknown: {value, flips, noise}}``) and ``pilots``.
+    ``flips`` is the share of cases where knowing it would change the choice.
+    Conditional means are averages over up to ``bins`` quantile bins of the
+    unknown (never fewer than 50 cases per bin), so they are estimates that lean
+    upward when designs nearly tie: ``noise`` is what the same estimate gives for
+    the values shuffled, and a ``value`` near it is indistinguishable from zero.
 
     A pilot with a ``simulate`` reference gets ``evsi``: the function (looked up
-    like a ``fn`` relation) takes ``rng`` plus any variables it names, as arrays
-    from the first scenario, and returns one summary number per case. ``enbs``
+    like a ``fn`` relation) takes ``rng`` plus any variables it names, which must
+    be the same in every scenario, and returns one summary number per case (so a
+    pilot is valued through a single summary, whatever it ``informs``). ``enbs``
     is ``evsi`` minus the pilot's ``cost``, priced by ``rates`` (net-benefit units
-    per unit of each resource); it is ``None``, with ``unpriced`` naming the
-    resources, when a rate is missing.
+    per unit of each resource). Both are ``None`` without a ``cost``, or when a
+    rate is missing (``unpriced`` names those resources).
     """
-    np, norm, _ = _np()
+    np, _, _ = _np()
     spec = load_spec(spec)
+    if bins < 2:
+        raise ValueError(f"need bins >= 2, got {bins}")
     result = run(
         spec, n=n, seed=seed, functions=functions, allow_import=allow_import
     )
@@ -230,57 +251,89 @@ def value_of_information(
         raise ValueError(f"net benefit {name!r} is not finite in every case")
     means = nb.mean(axis=0)
     best = int(means.argmax())
-    evpi = float(nb.max(axis=1).mean() - means[best])
+    n_bins = max(2, min(bins, n // _MIN_PER_BIN))
 
-    def worth(x):
-        """Value and decision flips of knowing ``x``, one number per case."""
-        _, inverse, counts = np.unique(x, return_inverse=True, return_counts=True)
-        mid_rank = np.cumsum(counts) - counts / 2
-        z = norm.ppf(mid_rank[inverse] / len(x))
-        basis = np.vander(z, degree + 1)
-        fitted = basis @ np.linalg.lstsq(basis, nb, rcond=None)[0]
-        value = fitted.max(axis=1).mean() - fitted.mean(axis=0).max()
-        flips = np.mean(fitted.argmax(axis=1) != best)
-        return float(np.clip(value, 0, evpi)), float(flips)
+    def regress(x):
+        """``E[net benefit | x]`` for each case and design, by quantile bins of x."""
+        edges = np.unique(np.quantile(x, np.linspace(0, 1, n_bins + 1)[1:-1]))
+        _, which = np.unique(np.searchsorted(edges, x), return_inverse=True)
+        sums = np.zeros((which.max() + 1, nb.shape[1]))
+        np.add.at(sums, which, nb)
+        return (sums / np.bincount(which)[:, None])[which]
 
-    evppi = {}
-    for unknown in result.uncertain:
-        value, flips = worth(result.uniforms[unknown])
-        evppi[unknown] = {"value": value, "flips": flips}
+    def worth(x, rng):
+        """``{value, flips, noise}`` of knowing ``x``, one number per case."""
 
-    first = next(iter(result.samples.values()))
-    rng = np.random.default_rng(seed)
+        def value(fitted):
+            return max(0.0, float(fitted.max(axis=1).mean() - means.max()))
+
+        fitted = regress(x)
+        return {
+            "value": value(fitted),
+            "flips": float(np.mean(fitted.argmax(axis=1) != best)),
+            "noise": value(regress(rng.permutation(x))),
+        }
+
+    def stream(key):  # its own draws per use, apart from the sample's
+        return np.random.default_rng([seed, zlib.crc32(key.encode())])
+
+    evppi = {
+        u: worth(result.uniforms[u], stream(f"evppi:{u}")) for u in result.uncertain
+    }
+
+    envs = list(result.samples.values())
     pilots = {}
     for key, pilot in (spec.get("pilots") or {}).items():
         if "simulate" not in pilot:
             continue
-        simulate = _resolve_fn(pilot["simulate"], functions, allow_import)
-        import inspect
-
-        wanted = [a for a in inspect.signature(simulate).parameters if a != "rng"]
-        missing = sorted(set(wanted) - set(first))
+        try:
+            simulate = _resolve_fn(pilot["simulate"], functions, allow_import)
+        except ValueError as e:
+            raise ValueError(f"pilot {key!r}: {e}") from e
+        parameters = list(inspect.signature(simulate).parameters)
+        if "rng" not in parameters:
+            raise ValueError(f"pilot {key!r} simulate must take an `rng` argument")
+        wanted = [a for a in parameters if a != "rng"]
+        missing = sorted(set(wanted) - set(envs[0]))
         if missing:
             raise ValueError(f"pilot {key!r} simulate asks for unknown {missing}")
-        data = np.asarray(simulate(rng=rng, **{a: first[a] for a in wanted}))
-        if data.shape != (n,):
+        differ = [
+            a
+            for a in wanted
+            if any(not np.array_equal(envs[0][a], env[a]) for env in envs[1:])
+        ]
+        if differ:
             raise ValueError(
-                f"pilot {key!r} simulate must return {n} numbers, got shape {data.shape}"
+                f"pilot {key!r} simulate reads {differ}, which differ between "
+                "scenarios; a pilot's data cannot depend on the choice"
             )
-        evsi, flips = worth(data)
-        cost = pilot.get("cost") or {}
-        unpriced = sorted(set(cost) - set(rates or {}))
-        price = None if unpriced else float(sum(rates[r] * a for r, a in cost.items()))
+        rng = stream(f"pilot:{key}")
+        data = np.asarray(
+            simulate(rng=rng, **{a: envs[0][a] for a in wanted}), dtype=float
+        )
+        if data.shape != (n,) or not np.isfinite(data).all():
+            raise ValueError(
+                f"pilot {key!r} simulate must return {n} finite numbers, "
+                f"got shape {data.shape}"
+            )
+        found = worth(data, rng)
+        cost = pilot.get("cost")
+        unpriced = sorted(set(cost or {}) - set(rates or {}))
+        price = None
+        if cost is not None and not unpriced:
+            price = float(sum(rates[r] * a for r, a in cost.items()))
         pilots[key] = {
-            "evsi": evsi,
-            "flips": flips,
+            "evsi": found["value"],
+            "flips": found["flips"],
+            "noise": found["noise"],
             "cost": price,
-            "enbs": None if unpriced else evsi - price,
+            "enbs": None if price is None else found["value"] - price,
             "unpriced": unpriced,
         }
     return {
         "net_benefit": name,
         "best": list(result.samples)[best],
-        "evpi": evpi,
+        "evpi": float(nb.max(axis=1).mean() - means[best]),
         "evppi": evppi,
         "pilots": pilots,
     }
@@ -288,15 +341,14 @@ def value_of_information(
 
 def _net_benefit(spec: Mapping, name: str | None) -> tuple[str, int]:
     """``(variable, sign)`` to maximise."""
+    goals = _objectives(spec)
     name = name or (spec.get("x-report") or {}).get("net_benefit")
-    sign = 1
     if name is None:
-        goals = _objectives(spec)
         if len(goals) != 1:
             raise ValueError(
                 "pass net_benefit=, or set x-report.net_benefit or a single objective"
             )
-        name, sign = goals[0]
+        name = goals[0][0]
     if name not in spec["variables"]:
         raise ValueError(f"unknown net_benefit variable {name!r}")
-    return name, sign
+    return name, dict(goals).get(name, 1)

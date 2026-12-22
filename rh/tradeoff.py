@@ -366,7 +366,9 @@ class TradeoffResult:
         Reads the spec's ``objectives`` (``[{maximize: id}, {minimize: id}]``). Each
         scenario is summarised by the given percentile of every objective; it is on
         the Pareto front unless another scenario is at least as good on all of them
-        and better on one. A scenario with a NaN value is never on the front.
+        and better on one. Values within a relative 1e-9 are ties (so rounding
+        noise around zero is not). A scenario with a NaN value is never on the
+        front.
         ``constraints`` are not applied here (see :meth:`feasibility`). Empty when
         the spec has no objectives.
         """

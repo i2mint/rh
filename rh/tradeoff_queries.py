@@ -208,6 +208,7 @@ def value_of_information(
     net_benefit: str | None = None,
     rates: Mapping[str, float] | None = None,
     bins: int = DFLT_BINS,
+    groups: Mapping[str, Sequence[str]] | None = None,
     n: int = DFLT_N,
     seed: int = DFLT_SEED,
     functions: Mapping[str, Callable] | None = None,
@@ -221,7 +222,9 @@ def value_of_information(
     are not applied.
 
     Returns ``best`` (the design to take now), ``evpi`` (the most any study is
-    worth), ``evppi`` (``{unknown: {value, flips, noise}}``) and ``pilots``.
+    worth), ``evppi`` (``{unknown: {value, flips, noise}}``), ``pilots`` and
+    ``evppi_groups``: the same as ``evppi`` for each ``groups`` entry
+    (``{name: [unknowns]}``), the worth of learning its unknowns together.
     ``flips`` is the share of cases where knowing it would change the choice.
     Conditional means are averages over up to ``bins`` quantile bins of the
     unknown (about 50 cases per bin or more; a heavily repeated value has a bin of
@@ -230,10 +233,16 @@ def value_of_information(
     upward when designs nearly tie: ``noise`` is what the same estimate gives for
     the values shuffled, and a ``value`` near it is indistinguishable from zero.
 
+    Several numbers known together (a group, or a pilot with several summaries)
+    share the cases: each gets ``k``-th root of ``n / 50`` bins (at most ``bins``)
+    for ``k`` of them, so the estimate coarsens quickly with ``k`` and can come
+    out below that of one of them alone. It needs ``n >= 50 * 2**k``.
+
     A pilot with a ``simulate`` reference gets ``evsi``: the function (looked up
     like a ``fn`` relation) takes ``rng`` plus any variables it names, which must
-    be the same in every scenario, and returns one summary number per case (so a
-    pilot is valued through a single summary, whatever it ``informs``). An
+    be the same in every scenario, and returns its summary of the data: one number
+    per case (shape ``(n,)``), or ``k`` of them (``(n, k)``) for a pilot that
+    informs several unknowns, which one number cannot carry. An
     argument with a default that names no variable keeps its default. ``enbs``
     is ``evsi`` minus the pilot's ``cost``, priced by ``rates`` (net-benefit units
     per unit of each resource). Both are ``None`` without a ``cost``, or when a
@@ -252,23 +261,37 @@ def value_of_information(
         raise ValueError(f"net benefit {name!r} is not finite in every case")
     means = nb.mean(axis=0)
     best = int(means.argmax())
-    n_bins = max(2, min(bins, n // _MIN_PER_BIN))
-
-    def regress(x):
-        """``E[net benefit | x]`` for each case and design, by quantile bins of x."""
+    def cells_of(x, n_bins):
+        """A cell number for each case: quantile bins of one column ``x``."""
         edges = np.unique(np.quantile(x, np.linspace(0, 1, n_bins + 1)[1:-1]))
         _, value_of, counts = np.unique(x, return_inverse=True, return_counts=True)
         atom = counts[value_of] * n_bins >= len(x)  # a heavy repeat is its own bin
-        cell = (
+        return (
             value_of if len(counts) <= n_bins else 2 * np.searchsorted(edges, x) + atom
         )
-        _, which = np.unique(cell, return_inverse=True)
+
+    def bins_for(k):
+        """Bins per column when ``k`` columns are conditioned on together."""
+        room = n // _MIN_PER_BIN
+        if k > 1 and 2**k > room:
+            raise ValueError(
+                f"{k} numbers known together need n >= {_MIN_PER_BIN * 2**k}, got {n}"
+            )
+        return max(2, min(bins, int(room ** (1 / k) + 1e-9)))
+
+    def regress(x):
+        """``E[net benefit | x]`` for each case and design; ``x`` is ``(n, k)``."""
+        n_bins = bins_for(x.shape[1])
+        cells = np.column_stack([cells_of(column, n_bins) for column in x.T])
+        _, which = np.unique(cells, axis=0, return_inverse=True)
+        which = which.ravel()  # its shape with `axis` differs between numpy versions
         sums = np.zeros((which.max() + 1, nb.shape[1]))
         np.add.at(sums, which, nb)
         return (sums / np.bincount(which)[:, None])[which]
 
     def worth(x, rng):
-        """``{value, flips, noise}`` of knowing ``x``, one number per case."""
+        """``{value, flips, noise}`` of knowing ``x``: ``(n,)``, or ``(n, k)``."""
+        x = x.reshape(n, -1)
 
         def value(fitted):
             return max(0.0, float(fitted.max(axis=1).mean() - means.max()))
@@ -289,6 +312,18 @@ def value_of_information(
     evppi = {
         u: worth(result.uniforms[u], stream(f"evppi:{u}")) for u in result.uncertain
     }
+
+    evppi_groups = {}
+    for key, members in (groups or {}).items():
+        names = [] if isinstance(members, str) else list(dict.fromkeys(members))
+        unknown = sorted(set(names) - set(result.uncertain))
+        if not names or unknown:
+            raise ValueError(
+                f"group {key!r} must list uncertain variables"
+                + (f"; not uncertain: {unknown}" if unknown else "")
+            )
+        x = np.column_stack([result.uniforms[u] for u in names])
+        evppi_groups[key] = worth(x, stream(f"group:{key}"))
 
     envs = list(result.samples.values())
     pilots = {}
@@ -325,10 +360,11 @@ def value_of_information(
         data = np.asarray(
             simulate(rng=rng, **{a: envs[0][a].copy() for a in wanted}), dtype=float
         )
-        if data.shape != (n,) or not np.isfinite(data).all():
+        shaped = data.ndim in (1, 2) and data.shape[0] == n and data.size > 0
+        if not shaped or not np.isfinite(data).all():
             raise ValueError(
-                f"pilot {key!r} simulate must return {n} finite numbers, "
-                f"got shape {data.shape}"
+                f"pilot {key!r} simulate must return finite numbers of shape "
+                f"({n},) or ({n}, k), got shape {data.shape}"
             )
         found = worth(data, rng)
         cost = pilot.get("cost")
@@ -349,6 +385,7 @@ def value_of_information(
         "best": list(result.samples)[best],
         "evpi": max(0.0, float(nb.max(axis=1).mean() - means[best])),
         "evppi": evppi,
+        "evppi_groups": evppi_groups,
         "pilots": pilots,
     }
 

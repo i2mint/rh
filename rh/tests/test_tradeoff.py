@@ -1,5 +1,6 @@
 """Tests for the headless tradeoff-model runner."""
 
+import numpy as np
 import pytest
 
 pytest.importorskip("scipy")
@@ -482,3 +483,57 @@ def test_evpi_of_an_option_never_worse_is_not_negative():
     assert all(
         value_of_information(spec, n=20000, seed=s)["evpi"] >= 0 for s in range(4)
     )
+
+
+# "b" earns the product of two N(0, 1) unknowns: either alone is worth nothing,
+# both together E[max(xy, 0)] = 1 / pi.
+def _product_bet(**extra):
+    spec = _bet("take * theta * noise", {"normal": {"p5": -1.6449, "p95": 1.6449}})
+    spec["variables"]["noise"] = dict(spec["variables"]["theta"])
+    return dict(spec, **extra)
+
+
+def test_grouped_evppi_values_what_neither_unknown_is_worth_alone():
+    from rh.tradeoff_queries import value_of_information
+
+    out = value_of_information(
+        _product_bet(), groups={"both": ["theta", "noise", "theta"]}, n=20000
+    )
+    both = out["evppi_groups"]["both"]
+    assert both["value"] == pytest.approx(1 / np.pi, rel=0.08)
+    assert both["noise"] < both["value"] / 4  # 196 cells, a higher floor
+    for one in out["evppi"].values():
+        assert one["value"] < 0.03
+
+
+def test_a_pilot_that_informs_two_unknowns_is_valued_through_both():
+    from rh.tradeoff_queries import value_of_information
+
+    def look(rng, theta, noise):
+        return np.column_stack([theta, noise])
+
+    def product_only(rng, theta, noise):
+        return theta * noise
+
+    spec = _product_bet(pilots={"two": {"simulate": "two"}, "one": {"simulate": "one"}})
+    pilots = value_of_information(
+        spec, functions={"two": look, "one": product_only}, n=20000
+    )["pilots"]
+    assert pilots["two"]["evsi"] == pytest.approx(1 / np.pi, rel=0.08)
+    assert pilots["one"]["evsi"] == pytest.approx(1 / np.pi, rel=0.08)
+
+
+@pytest.mark.parametrize(
+    "groups, n, message",
+    [
+        ({"g": []}, 100, "must list uncertain"),
+        ({"g": "theta"}, 100, "must list uncertain"),
+        ({"g": ["theta", "take"]}, 100, r"not uncertain: \['take'\]"),
+        ({"g": ["theta", "noise"]}, 100, "need n >= 200"),
+    ],
+)
+def test_grouped_evppi_errors(groups, n, message):
+    from rh.tradeoff_queries import value_of_information
+
+    with pytest.raises(ValueError, match=message):
+        value_of_information(BET, groups=groups, n=n)

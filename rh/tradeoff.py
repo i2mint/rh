@@ -43,6 +43,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
+from rh.units import check_units
+
 DFLT_N = 5000
 DFLT_SEED = 0
 DFLT_PERCENTILES = (10, 50, 90)
@@ -478,6 +480,7 @@ def run(
         if "fn" in r
     }
     order = _order_relations(spec, fns)
+    check_units(spec, order)
     all_scenarios = _scenarios(spec)
     chosen = scenarios or list(all_scenarios)
     samples, labels = {}, {}

@@ -47,9 +47,16 @@ tradeoff = [
     "scipy",
     "pyyaml",
 ]
+units = [
+    "pint",
+]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=3.0.0",
+    "numpy",
+    "scipy",
+    "pyyaml",
+    "pint",
 ]
 test = [
     "pytest>=7.0.0",

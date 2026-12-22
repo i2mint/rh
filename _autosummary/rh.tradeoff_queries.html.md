@@ -52,7 +52,7 @@ when no solution is found.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### rh.tradeoff_queries.value_of_information(spec, `*`, net_benefit=None, rates=None, bins=30, n=5000, seed=0, functions=None, allow_import=False)
+### rh.tradeoff_queries.value_of_information(spec, `*`, net_benefit=None, rates=None, bins=30, groups=None, n=5000, seed=0, functions=None, allow_import=False)
 
 What information is worth to the choice between the spec’s scenarios.
 
@@ -62,7 +62,9 @@ maximise, in one currency (minimised if the objectives say so); without it,
 are not applied.
 
 Returns `best` (the design to take now), `evpi` (the most any study is
-worth), `evppi` (`{unknown: {value, flips, noise}}`) and `pilots`.
+worth), `evppi` (`{unknown: {value, flips, noise}}`), `pilots` and
+`evppi_groups`: the same as `evppi` for each `groups` entry
+(`{name: [unknowns]}`), the worth of learning its unknowns together.
 `flips` is the share of cases where knowing it would change the choice.
 Conditional means are averages over up to `bins` quantile bins of the
 unknown (about 50 cases per bin or more; a heavily repeated value has a bin of
@@ -71,10 +73,20 @@ the cases is averaged away (raise `bins` and `n` together). They lean
 upward when designs nearly tie: `noise` is what the same estimate gives for
 the values shuffled, and a `value` near it is indistinguishable from zero.
 
+Several numbers known together (a group, or a pilot with several summaries)
+share the cases: each gets `k`-th root of `n / 50` bins (at most `bins`)
+for `k` of them, so the joint estimate coarsens quickly with `k`. Since
+knowing them all is worth at least as much as knowing any one, the largest of
+the joint estimate and each number’s own is reported; constant numbers are
+ignored. It needs `n >= 50 * 2**k`. Heavily repeated values get extra cells.
+Summaries that are strongly correlated lose much of their value this way: a
+pilot should return the contrast that matters (say their difference).
+
 A pilot with a `simulate` reference gets `evsi`: the function (looked up
 like a `fn` relation) takes `rng` plus any variables it names, which must
-be the same in every scenario, and returns one summary number per case (so a
-pilot is valued through a single summary, whatever it `informs`). An
+be the same in every scenario, and returns its summary of the data: one number
+per case (shape `(n,)`), or `k` of them (`(n, k)`) for a pilot that
+informs several unknowns, which one number cannot carry. An
 argument with a default that names no variable keeps its default. `enbs`
 is `evsi` minus the pilot’s `cost`, priced by `rates` (net-benefit units
 per unit of each resource). Both are `None` without a `cost`, or when a

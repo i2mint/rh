@@ -1,4 +1,4 @@
-> built 2026-12-22 07:05 UTC from 36f8d0a (master) · rh 0.0.18. Details: build_info.json
+> built 2026-12-22 20:26 UTC from 09eded5 (master) · rh 0.0.19. Details: build_info.json
 
 # index.html.md
 
@@ -298,7 +298,7 @@ MIT License - see LICENSE file for details.
 
 With `objectives: [{maximize: id}, {minimize: id}]` in the spec, the report also marks which scenarios are on the Pareto front (`result.objectives()`). To ask the question backwards, lock every input but one and solve for it over its declared `range`: `rh.tradeoff_queries.solve(spec, "blur", 1.0, for_var="exposure")` returns every value of `exposure` at which the median blur is 1.
 
-To decide what to find out first, `rh.tradeoff_queries.value_of_information(spec)` treats the scenarios as the choices and returns the expected value of perfect information, of knowing each unknown (EVPPI), and of each pilot that has a `simulate` function (EVSI, and ENBS once you price its cost with `rates=`).
+To decide what to find out first, `rh.tradeoff_queries.value_of_information(spec)` treats the scenarios as the choices and returns the expected value of perfect information, of knowing each unknown (EVPPI), and of each pilot that has a `simulate` function (EVSI, and ENBS once you price its cost with `rates=`). `groups={name: [unknowns]}` adds the worth of learning several unknowns together, and a pilot’s `simulate` may return several summaries per case (shape `(n, k)`).
 
 
 # api.html.md
@@ -750,7 +750,7 @@ when no solution is found.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### rh.tradeoff_queries.value_of_information(spec, `*`, net_benefit=None, rates=None, bins=30, n=5000, seed=0, functions=None, allow_import=False)
+### rh.tradeoff_queries.value_of_information(spec, `*`, net_benefit=None, rates=None, bins=30, groups=None, n=5000, seed=0, functions=None, allow_import=False)
 
 What information is worth to the choice between the spec’s scenarios.
 
@@ -760,7 +760,9 @@ maximise, in one currency (minimised if the objectives say so); without it,
 are not applied.
 
 Returns `best` (the design to take now), `evpi` (the most any study is
-worth), `evppi` (`{unknown: {value, flips, noise}}`) and `pilots`.
+worth), `evppi` (`{unknown: {value, flips, noise}}`), `pilots` and
+`evppi_groups`: the same as `evppi` for each `groups` entry
+(`{name: [unknowns]}`), the worth of learning its unknowns together.
 `flips` is the share of cases where knowing it would change the choice.
 Conditional means are averages over up to `bins` quantile bins of the
 unknown (about 50 cases per bin or more; a heavily repeated value has a bin of
@@ -769,10 +771,20 @@ the cases is averaged away (raise `bins` and `n` together). They lean
 upward when designs nearly tie: `noise` is what the same estimate gives for
 the values shuffled, and a `value` near it is indistinguishable from zero.
 
+Several numbers known together (a group, or a pilot with several summaries)
+share the cases: each gets `k`-th root of `n / 50` bins (at most `bins`)
+for `k` of them, so the joint estimate coarsens quickly with `k`. Since
+knowing them all is worth at least as much as knowing any one, the largest of
+the joint estimate and each number’s own is reported; constant numbers are
+ignored. It needs `n >= 50 * 2**k`. Heavily repeated values get extra cells.
+Summaries that are strongly correlated lose much of their value this way: a
+pilot should return the contrast that matters (say their difference).
+
 A pilot with a `simulate` reference gets `evsi`: the function (looked up
 like a `fn` relation) takes `rng` plus any variables it names, which must
-be the same in every scenario, and returns one summary number per case (so a
-pilot is valued through a single summary, whatever it `informs`). An
+be the same in every scenario, and returns its summary of the data: one number
+per case (shape `(n,)`), or `k` of them (`(n, k)`) for a pilot that
+informs several unknowns, which one number cannot carry. An
 argument with a default that names no variable keeps its default. `enbs`
 is `evsi` minus the pilot’s `cost`, priced by `rates` (net-benefit units
 per unit of each resource). Both are `None` without a `cost`, or when a
@@ -848,7 +860,7 @@ Serve a directory using Python’s built-in HTTP server.
 
 # About this build
 
-This documentation was built on **2026-12-22 07:05 UTC** from commit 36f8d0a on branch master, for **rh 0.0.18** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:26 UTC** from commit 09eded5 on branch master, for **rh 0.0.19** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -857,7 +869,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 36f8d0a57482d15d5b2a1b62417528d1f767f982 |
+| Commit              | 09eded58633de2941dee57e9dac93de23a14a78f |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -868,9 +880,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/rh                                                                     |
-| Run          | 50996257118                                                                   |
+| Run          | 51161079861                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 36f8d0a57482d15d5b2a1b62417528d1f767f982 (in the history of the built commit) |
+| Event commit | 09eded58633de2941dee57e9dac93de23a14a78f (in the history of the built commit) |
 
 ## Tools
 
@@ -895,13 +907,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.18, the same as the documented version.
+Latest release: 0.0.19, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 36f8d0a57482d15d5b2a1b62417528d1f767f982
+git checkout 09eded58633de2941dee57e9dac93de23a14a78f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

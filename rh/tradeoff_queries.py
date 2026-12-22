@@ -233,7 +233,8 @@ def value_of_information(
     A pilot with a ``simulate`` reference gets ``evsi``: the function (looked up
     like a ``fn`` relation) takes ``rng`` plus any variables it names, which must
     be the same in every scenario, and returns one summary number per case (so a
-    pilot is valued through a single summary, whatever it ``informs``). ``enbs``
+    pilot is valued through a single summary, whatever it ``informs``). An
+    argument with a default that names no variable keeps its default. ``enbs``
     is ``evsi`` minus the pilot's ``cost``, priced by ``rates`` (net-benefit units
     per unit of each resource). Both are ``None`` without a ``cost``, or when a
     rate is missing (``unpriced`` names those resources).

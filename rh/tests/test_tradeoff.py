@@ -466,9 +466,19 @@ def test_pilot_settings_and_in_place_changes():
     pilots = value_of_information(spec, functions={"f": shifted})["pilots"]
     assert pilots["a"]["evsi"] == pilots["b"]["evsi"] > 0.35
 
+    def defaulted(rng, theta=None):
+        return theta
+
+    spec = dict(BET, pilots={"a": {"simulate": "f"}})
+    out = value_of_information(spec, functions={"f": defaulted})
+    assert out["pilots"]["a"]["evsi"] > 0.35
+
 
 def test_evpi_of_an_option_never_worse_is_not_negative():
     from rh.tradeoff_queries import value_of_information
 
     spec = dict(BET, relations={"nb": {"expr": "take * max(theta, 0)"}})
-    assert value_of_information(spec)["evpi"] >= 0
+    # seeds where the unclamped difference rounds below zero
+    assert all(
+        value_of_information(spec, n=20000, seed=s)["evpi"] >= 0 for s in range(4)
+    )

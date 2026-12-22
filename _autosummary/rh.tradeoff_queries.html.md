@@ -41,7 +41,9 @@ grid step, can be missed (raise `grid_points`). A relation’s declared
 
 The target counts as reached on a stretch when it is within `atol`, or
 1e-12 of `value`, of it; pass `atol` when a flat stretch carries rounding
-error larger than that (always so for `value=0`).
+error larger than that (always so for `value=0`). `atol` is meant for
+rounding error only: a loose one makes grid points near a root count as on
+the target, and they are returned in its place.
 
 `scenario` names a scenario or preset whose `set` holds the other inputs;
 without it they take their own `default` or `dist`. Raises `ValueError`
@@ -72,7 +74,8 @@ the values shuffled, and a `value` near it is indistinguishable from zero.
 A pilot with a `simulate` reference gets `evsi`: the function (looked up
 like a `fn` relation) takes `rng` plus any variables it names, which must
 be the same in every scenario, and returns one summary number per case (so a
-pilot is valued through a single summary, whatever it `informs`). `enbs`
+pilot is valued through a single summary, whatever it `informs`). An
+argument with a default that names no variable keeps its default. `enbs`
 is `evsi` minus the pilot’s `cost`, priced by `rates` (net-benefit units
 per unit of each resource). Both are `None` without a `cost`, or when a
 rate is missing (`unpriced` names those resources).

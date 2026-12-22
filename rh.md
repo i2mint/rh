@@ -1,4 +1,4 @@
-> built 2026-12-22 06:57 UTC from b949141 (master) · rh 0.0.17. Details: build_info.json
+> built 2026-12-22 07:05 UTC from 36f8d0a (master) · rh 0.0.18. Details: build_info.json
 
 # index.html.md
 
@@ -611,7 +611,9 @@ Reads the spec’s `constraints` (`{expr, label}`, `expr` a comparison).
 Reads the spec’s `objectives` (`[{maximize: id}, {minimize: id}]`). Each
 scenario is summarised by the given percentile of every objective; it is on
 the Pareto front unless another scenario is at least as good on all of them
-and better on one. A scenario with a NaN value is never on the front.
+and better on one. Values within a relative 1e-9 are ties (so rounding
+noise around zero is not). A scenario with a NaN value is never on the
+front.
 `constraints` are not applied here (see [`feasibility()`](_autosummary/rh.tradeoff.html.md#rh.tradeoff.TradeoffResult.feasibility)). Empty when
 the spec has no objectives.
 
@@ -737,7 +739,9 @@ grid step, can be missed (raise `grid_points`). A relation’s declared
 
 The target counts as reached on a stretch when it is within `atol`, or
 1e-12 of `value`, of it; pass `atol` when a flat stretch carries rounding
-error larger than that (always so for `value=0`).
+error larger than that (always so for `value=0`). `atol` is meant for
+rounding error only: a loose one makes grid points near a root count as on
+the target, and they are returned in its place.
 
 `scenario` names a scenario or preset whose `set` holds the other inputs;
 without it they take their own `default` or `dist`. Raises `ValueError`
@@ -768,7 +772,8 @@ the values shuffled, and a `value` near it is indistinguishable from zero.
 A pilot with a `simulate` reference gets `evsi`: the function (looked up
 like a `fn` relation) takes `rng` plus any variables it names, which must
 be the same in every scenario, and returns one summary number per case (so a
-pilot is valued through a single summary, whatever it `informs`). `enbs`
+pilot is valued through a single summary, whatever it `informs`). An
+argument with a default that names no variable keeps its default. `enbs`
 is `evsi` minus the pilot’s `cost`, priced by `rates` (net-benefit units
 per unit of each resource). Both are `None` without a `cost`, or when a
 rate is missing (`unpriced` names those resources).
@@ -843,7 +848,7 @@ Serve a directory using Python’s built-in HTTP server.
 
 # About this build
 
-This documentation was built on **2026-12-22 06:57 UTC** from commit b949141 on branch master, for **rh 0.0.17** (from pyproject.toml).
+This documentation was built on **2026-12-22 07:05 UTC** from commit 36f8d0a on branch master, for **rh 0.0.18** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -852,7 +857,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b949141e99c41d815c3224a3f7829d1cf038ce5e |
+| Commit              | 36f8d0a57482d15d5b2a1b62417528d1f767f982 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -863,9 +868,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/rh                                                                     |
-| Run          | 50994986589                                                                   |
+| Run          | 50996257118                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | b949141e99c41d815c3224a3f7829d1cf038ce5e (in the history of the built commit) |
+| Event commit | 36f8d0a57482d15d5b2a1b62417528d1f767f982 (in the history of the built commit) |
 
 ## Tools
 
@@ -890,13 +895,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.17, the same as the documented version.
+Latest release: 0.0.18, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout b949141e99c41d815c3224a3f7829d1cf038ce5e
+git checkout 36f8d0a57482d15d5b2a1b62417528d1f767f982
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

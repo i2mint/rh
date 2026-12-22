@@ -641,7 +641,9 @@
 <span class="sd">        Reads the spec's ``objectives`` (``[{maximize: id}, {minimize: id}]``). Each</span>
 <span class="sd">        scenario is summarised by the given percentile of every objective; it is on</span>
 <span class="sd">        the Pareto front unless another scenario is at least as good on all of them</span>
-<span class="sd">        and better on one. A scenario with a NaN value is never on the front.</span>
+<span class="sd">        and better on one. Values within a relative 1e-9 are ties (so rounding</span>
+<span class="sd">        noise around zero is not). A scenario with a NaN value is never on the</span>
+<span class="sd">        front.</span>
 <span class="sd">        ``constraints`` are not applied here (see :meth:`feasibility`). Empty when</span>
 <span class="sd">        the spec has no objectives.</span>
 <span class="sd">        """</span>
@@ -913,7 +915,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a39b7224"></script>
+</div><script src="../../_static/documentation_options.js?v=01ec8363"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

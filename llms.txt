@@ -17,7 +17,7 @@
 - [rh.tradeoff](_autosummary/rh.tradeoff.html.md): Headless runner for a tradeoff-model/0.1 spec.
 - [rh.tradeoff_queries](_autosummary/rh.tradeoff_queries.html.md): Queries over a tradeoff-model/0.1 spec, beyond a plain run.
 - [rh.util](_autosummary/rh.util.html.md): Utility functions for the RH framework.
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 06:57 UTC from commit b949141 on branch master, for rh 0....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 07:05 UTC from commit 36f8d0a on branch master, for rh 0....
 
 ## Optional
 

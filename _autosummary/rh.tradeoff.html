@@ -350,7 +350,9 @@ scenario. Needs numpy, scipy and PyYAML (the <code class="docutils literal notra
 <p>Reads the spec’s <code class="docutils literal notranslate"><span class="pre">objectives</span></code> (<code class="docutils literal notranslate"><span class="pre">[{maximize:</span> <span class="pre">id},</span> <span class="pre">{minimize:</span> <span class="pre">id}]</span></code>). Each
 scenario is summarised by the given percentile of every objective; it is on
 the Pareto front unless another scenario is at least as good on all of them
-and better on one. A scenario with a NaN value is never on the front.
+and better on one. Values within a relative 1e-9 are ties (so rounding
+noise around zero is not). A scenario with a NaN value is never on the
+front.
 <code class="docutils literal notranslate"><span class="pre">constraints</span></code> are not applied here (see <a class="reference internal" href="#rh.tradeoff.TradeoffResult.feasibility" title="rh.tradeoff.TradeoffResult.feasibility"><code class="xref py py-meth docutils literal notranslate"><span class="pre">feasibility()</span></code></a>). Empty when
 the spec has no objectives.</p>
 <dl class="field-list simple">
@@ -541,7 +543,7 @@ names are its inputs, and which must work on numpy arrays) comes from
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=a39b7224"></script>
+</div><script src="../_static/documentation_options.js?v=01ec8363"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

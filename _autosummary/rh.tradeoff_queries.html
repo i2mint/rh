@@ -305,7 +305,9 @@ grid step, can be missed (raise <code class="docutils literal notranslate"><span
 <code class="docutils literal notranslate"><span class="pre">inverse</span></code> and the variable’s <code class="docutils literal notranslate"><span class="pre">step</span></code> are not used.</p>
 <p>The target counts as reached on a stretch when it is within <code class="docutils literal notranslate"><span class="pre">atol</span></code>, or
 1e-12 of <code class="docutils literal notranslate"><span class="pre">value</span></code>, of it; pass <code class="docutils literal notranslate"><span class="pre">atol</span></code> when a flat stretch carries rounding
-error larger than that (always so for <code class="docutils literal notranslate"><span class="pre">value=0</span></code>).</p>
+error larger than that (always so for <code class="docutils literal notranslate"><span class="pre">value=0</span></code>). <code class="docutils literal notranslate"><span class="pre">atol</span></code> is meant for
+rounding error only: a loose one makes grid points near a root count as on
+the target, and they are returned in its place.</p>
 <p><code class="docutils literal notranslate"><span class="pre">scenario</span></code> names a scenario or preset whose <code class="docutils literal notranslate"><span class="pre">set</span></code> holds the other inputs;
 without it they take their own <code class="docutils literal notranslate"><span class="pre">default</span></code> or <code class="docutils literal notranslate"><span class="pre">dist</span></code>. Raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
 when no solution is found.</p>
@@ -336,7 +338,8 @@ the values shuffled, and a <code class="docutils literal notranslate"><span clas
 <p>A pilot with a <code class="docutils literal notranslate"><span class="pre">simulate</span></code> reference gets <code class="docutils literal notranslate"><span class="pre">evsi</span></code>: the function (looked up
 like a <code class="docutils literal notranslate"><span class="pre">fn</span></code> relation) takes <code class="docutils literal notranslate"><span class="pre">rng</span></code> plus any variables it names, which must
 be the same in every scenario, and returns one summary number per case (so a
-pilot is valued through a single summary, whatever it <code class="docutils literal notranslate"><span class="pre">informs</span></code>). <code class="docutils literal notranslate"><span class="pre">enbs</span></code>
+pilot is valued through a single summary, whatever it <code class="docutils literal notranslate"><span class="pre">informs</span></code>). An
+argument with a default that names no variable keeps its default. <code class="docutils literal notranslate"><span class="pre">enbs</span></code>
 is <code class="docutils literal notranslate"><span class="pre">evsi</span></code> minus the pilot’s <code class="docutils literal notranslate"><span class="pre">cost</span></code>, priced by <code class="docutils literal notranslate"><span class="pre">rates</span></code> (net-benefit units
 per unit of each resource). Both are <code class="docutils literal notranslate"><span class="pre">None</span></code> without a <code class="docutils literal notranslate"><span class="pre">cost</span></code>, or when a
 rate is missing (<code class="docutils literal notranslate"><span class="pre">unpriced</span></code> names those resources).</p>
@@ -414,7 +417,7 @@ rate is missing (<code class="docutils literal notranslate"><span class="pre">un
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=a39b7224"></script>
+</div><script src="../_static/documentation_options.js?v=01ec8363"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

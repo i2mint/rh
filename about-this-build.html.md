@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-22 06:57 UTC** from commit b949141 on branch master, for **rh 0.0.17** (from pyproject.toml).
+This documentation was built on **2026-12-22 07:05 UTC** from commit 36f8d0a on branch master, for **rh 0.0.18** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b949141e99c41d815c3224a3f7829d1cf038ce5e |
+| Commit              | 36f8d0a57482d15d5b2a1b62417528d1f767f982 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/rh                                                                     |
-| Run          | 50994986589                                                                   |
+| Run          | 50996257118                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | b949141e99c41d815c3224a3f7829d1cf038ce5e (in the history of the built commit) |
+| Event commit | 36f8d0a57482d15d5b2a1b62417528d1f767f982 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.17, the same as the documented version.
+Latest release: 0.0.18, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout b949141e99c41d815c3224a3f7829d1cf038ce5e
+git checkout 36f8d0a57482d15d5b2a1b62417528d1f767f982
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

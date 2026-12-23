@@ -291,7 +291,7 @@ class MeshBuilder:
 
         app_file = output_path / "index.html"
         app_file.write_text(html_content)
-        self._last_build_dir = output_dir
+        self._last_build_dir = str(output_path.absolute())
 
         if serve:
             self.serve(output_dir, port=port)

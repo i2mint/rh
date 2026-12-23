@@ -74,6 +74,20 @@ def test_serve_opens_the_page_that_was_built(tmp_path, monkeypatch):
     assert served[0] == tmp_path / "default_app" and served[-1] == tmp_path / "mine"
 
 
+def test_serve_finds_the_page_from_another_folder(tmp_path, monkeypatch):
+    import rh.util
+
+    served = []
+    monkeypatch.setattr(rh.util, "serve_directory", lambda folder, port: served.append(Path(folder)))
+    monkeypatch.chdir(tmp_path)
+    builder = MeshBuilder({"output": ["input"]}, {"output": "return input;"}, output_dir="out")
+    builder.build_app()
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")
+    builder.serve()
+    assert (served[0] / "index.html").is_file()
+
+
 def test_output_dir_override():
     """Test that explicit output_dir overrides app directory logic."""
     mesh_spec = {"output": ["input"]}

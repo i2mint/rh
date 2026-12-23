@@ -363,17 +363,20 @@ try {
 
     const formConfig = %s;
 
+    var shownData = {};  // the data of the form as it is drawn
+
     var onChange = function(e) {
         try {
             var formData = e && e.formData ? e.formData : {};
-            Object.keys(formData).forEach(function(key) {
-                if (meshPropagator.reverseMesh && meshPropagator.reverseMesh[key]) {
-                    var newFormData = meshPropagator.propagate(key, formData[key], formData);
-                    if (JSON.stringify(newFormData) !== JSON.stringify(formData)) {
-                        renderForm(newFormData);
-                    }
-                }
+            // Only what differs from the drawn form was edited: the other fields hold old values.
+            var edited = Object.keys(Object.assign({}, shownData, formData)).filter(function(key) {
+                return JSON.stringify(formData[key]) !== JSON.stringify(shownData[key]);
             });
+            if (!edited.length) return;
+            renderForm(edited.reduce(function(data, key) {
+                // A field that was emptied has no value to compute the others from.
+                return data[key] === undefined ? data : meshPropagator.propagate(key, data[key], data);
+            }, formData));
         } catch (error) {
             console.error('Error in onChange:', error);
         }
@@ -381,6 +384,7 @@ try {
 
     function renderForm(formData) {
         formData = typeof formData === 'undefined' ? formConfig.formData : formData;
+        shownData = formData || {};
         try {
             var element = React.createElement(FormComponent, {
                 schema: formConfig.schema,

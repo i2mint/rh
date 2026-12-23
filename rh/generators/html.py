@@ -104,9 +104,10 @@ class HTMLGenerator:
         const uiSchema = props.uiSchema || {};
 
         function createField(key, fieldSchema, value) {
+            const isNumber = fieldSchema && ['number', 'integer'].includes(fieldSchema.type);
             const fieldProps = { id: key, name: key, value: value === undefined ? '' : value, onChange: function(e) {
                 const newData = Object.assign({}, formData);
-                const newValue = fieldSchema && fieldSchema.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value;
+                const newValue = !isNumber ? e.target.value : e.target.value === '' ? undefined : parseFloat(e.target.value) || 0;
                 newData[key] = newValue;
                 if (onChange) onChange({formData: newData});
             }};
@@ -126,7 +127,7 @@ class HTMLGenerator:
             let input;
             if (widget === 'range') {
                 input = React.createElement('input', Object.assign({}, fieldProps, { type: 'range', min: uiOptions.minimum || 0, max: uiOptions.maximum || 100, className: 'form-range' }));
-            } else if (fieldSchema && fieldSchema.type === 'number') {
+            } else if (isNumber) {
                 fieldProps.type = 'number'; fieldProps.step = 'any'; input = React.createElement('input', fieldProps);
             } else {
                 fieldProps.type = 'text'; input = React.createElement('input', fieldProps);
@@ -232,10 +233,17 @@ class HTMLGenerator:
     propagate(changedVariable, newValue, formData) {
         // Use a fixed-point iteration over all functions to handle cycles.
         const newFormData = {...formData, [changedVariable]: newValue};
+        // What the edit reaches; the rest keeps its value, which may be an earlier edit.
+        const reached = new Set([changedVariable]);
+        for (const variable of reached) {
+            (this.reverseMesh[variable] || []).forEach(name => reached.add(name));
+        }
         const maxIter = 50;
         for (let iter = 0; iter < maxIter; ++iter) {
             let anyChange = false;
             for (const funcName of Object.keys(this.mesh)) {
+                // A field without a value yet is computed in any case.
+                if (!reached.has(funcName) && formData[funcName] !== undefined) continue;
                 try {
                     const args = this.mesh[funcName] || [];
                     const argValues = args.map(arg => newFormData[arg]);
@@ -363,17 +371,20 @@ try {
 
     const formConfig = %s;
 
+    var shownData = {};  // the data of the form as it is drawn
+
     var onChange = function(e) {
         try {
             var formData = e && e.formData ? e.formData : {};
-            Object.keys(formData).forEach(function(key) {
-                if (meshPropagator.reverseMesh && meshPropagator.reverseMesh[key]) {
-                    var newFormData = meshPropagator.propagate(key, formData[key], formData);
-                    if (JSON.stringify(newFormData) !== JSON.stringify(formData)) {
-                        renderForm(newFormData);
-                    }
-                }
+            // Only what differs from the drawn form was edited: the other fields hold old values.
+            var edited = Object.keys(Object.assign({}, shownData, formData)).filter(function(key) {
+                return JSON.stringify(formData[key]) !== JSON.stringify(shownData[key]);
             });
+            if (!edited.length) return;
+            renderForm(edited.reduce(function(data, key) {
+                // A field that was emptied has no value to compute the others from.
+                return data[key] === undefined ? data : meshPropagator.propagate(key, data[key], data);
+            }, formData));
         } catch (error) {
             console.error('Error in onChange:', error);
         }
@@ -381,6 +392,7 @@ try {
 
     function renderForm(formData) {
         formData = typeof formData === 'undefined' ? formConfig.formData : formData;
+        shownData = formData || {};
         try {
             var element = React.createElement(FormComponent, {
                 schema: formConfig.schema,

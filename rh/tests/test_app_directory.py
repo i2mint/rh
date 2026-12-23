@@ -58,6 +58,22 @@ def test_app_directory_naming():
             importlib.reload(rh.util)
 
 
+def test_serve_opens_the_page_that_was_built(tmp_path, monkeypatch):
+    import rh.util
+
+    served = []
+    monkeypatch.setattr(rh.util, "RH_APP_FOLDER", str(tmp_path))
+    monkeypatch.setattr(rh.util, "serve_directory", lambda folder, port: served.append(Path(folder)))
+    builder = MeshBuilder({"output": ["input"]}, {"output": "return input;"})
+    builder.serve()
+    for title in ("Temperature Converter", "Other"):
+        page = builder.build_app(title=title)
+        builder.serve()
+        assert served[-1] == page.parent
+    builder.serve(str(tmp_path / "mine"))
+    assert served[0] == tmp_path / "default_app" and served[-1] == tmp_path / "mine"
+
+
 def test_output_dir_override():
     """Test that explicit output_dir overrides app directory logic."""
     mesh_spec = {"output": ["input"]}

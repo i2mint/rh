@@ -29,6 +29,7 @@ class MeshBuilder:
     def __post_init__(self):
         """Initialize the mesh after construction."""
         self.mesh = self._parse_mesh(self.mesh_spec)
+        self._last_build_dir = None
 
     def _get_output_dir(self, app_name: str | None = None) -> str:
         """Get the output directory for the app.
@@ -290,6 +291,7 @@ class MeshBuilder:
 
         app_file = output_path / "index.html"
         app_file.write_text(html_content)
+        self._last_build_dir = str(output_path.absolute())
 
         if serve:
             self.serve(output_dir, port=port)
@@ -300,12 +302,13 @@ class MeshBuilder:
         """Serve the app locally for development.
 
         Args:
-            directory: Directory to serve (if not provided, uses output_dir logic)
+            directory: Directory to serve (if not provided, the one of the last
+                build_app, else output_dir, else the default app's)
             port: Port to serve on
         """
         from .util import serve_directory
 
         if directory is None:
-            directory = self._get_output_dir()
+            directory = self._last_build_dir or self._get_output_dir()
 
         serve_directory(directory, port=port)

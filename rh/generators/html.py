@@ -106,7 +106,7 @@ class HTMLGenerator:
         function createField(key, fieldSchema, value) {
             const fieldProps = { id: key, name: key, value: value === undefined ? '' : value, onChange: function(e) {
                 const newData = Object.assign({}, formData);
-                const isNumber = fieldSchema && fieldSchema.type === 'number';
+                const isNumber = fieldSchema && ['number', 'integer'].includes(fieldSchema.type);
                 const newValue = !isNumber ? e.target.value : e.target.value === '' ? undefined : parseFloat(e.target.value) || 0;
                 newData[key] = newValue;
                 if (onChange) onChange({formData: newData});
@@ -243,7 +243,7 @@ class HTMLGenerator:
             let anyChange = false;
             for (const funcName of Object.keys(this.mesh)) {
                 // A field without a value yet is computed in any case.
-                if (!reached.has(funcName) && newFormData[funcName] !== undefined) continue;
+                if (!reached.has(funcName) && formData[funcName] !== undefined) continue;
                 try {
                     const args = this.mesh[funcName] || [];
                     const argValues = args.map(arg => newFormData[arg]);

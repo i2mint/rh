@@ -53,6 +53,19 @@ def test_an_edit_outlives_the_next_one_elsewhere(tmp_path):
     assert shown == {"a": 1, "b": 4, "x": 50, "y": 8}
 
 
+def test_a_field_without_a_value_settles_in_any_order(tmp_path):
+    functions = {"c": "return b * 10;", "b": "return a + 1;", "dbl": "return z * 2;"}
+    late = ({"c": ["b"], "b": ["a"], "dbl": ["z"]}, functions)  # c is computed before b is known
+    shown = _after(tmp_path, late, {"a": 1, "z": 1}, ["z", 2])
+    assert shown == {"a": 1, "b": 2, "c": 20, "dbl": 4, "z": 2}
+
+
+def test_whole_numbers_typed_in_the_built_in_form_are_numbers(tmp_path):
+    start = {"a": 1, "b": 2, "c": 20}
+    assert _after(tmp_path, CHAIN, start, ["a", {"typed": "4"}]) == {"a": 4, "b": 5, "c": 50}
+    assert _after(tmp_path, CURRENCIES, {"eur": 1, "usd": 2}, ["eur", {"typed": ""}]) == {"usd": 2}
+
+
 def test_a_field_emptied_in_the_built_in_form_is_no_zero(tmp_path):
     typed = {"typed": ""}
     assert _after(tmp_path, CURRENCIES, {"eur": 1.5, "usd": 3.0}, ["eur", typed]) == {"usd": 3}

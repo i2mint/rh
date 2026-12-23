@@ -362,9 +362,10 @@
 <span class="s2">        const uiSchema = props.uiSchema || </span><span class="si">{}</span><span class="s2">;</span>
 
 <span class="s2">        function createField(key, fieldSchema, value) {</span>
+<span class="s2">            const isNumber = fieldSchema &amp;&amp; ['number', 'integer'].includes(fieldSchema.type);</span>
 <span class="s2">            const fieldProps = { id: key, name: key, value: value === undefined ? '' : value, onChange: function(e) {</span>
 <span class="s2">                const newData = Object.assign(</span><span class="si">{}</span><span class="s2">, formData);</span>
-<span class="s2">                const newValue = fieldSchema &amp;&amp; fieldSchema.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value;</span>
+<span class="s2">                const newValue = !isNumber ? e.target.value : e.target.value === '' ? undefined : parseFloat(e.target.value) || 0;</span>
 <span class="s2">                newData[key] = newValue;</span>
 <span class="s2">                if (onChange) onChange({formData: newData});</span>
 <span class="s2">            }};</span>
@@ -384,7 +385,7 @@
 <span class="s2">            let input;</span>
 <span class="s2">            if (widget === 'range') {</span>
 <span class="s2">                input = React.createElement('input', Object.assign(</span><span class="si">{}</span><span class="s2">, fieldProps, { type: 'range', min: uiOptions.minimum || 0, max: uiOptions.maximum || 100, className: 'form-range' }));</span>
-<span class="s2">            } else if (fieldSchema &amp;&amp; fieldSchema.type === 'number') {</span>
+<span class="s2">            } else if (isNumber) {</span>
 <span class="s2">                fieldProps.type = 'number'; fieldProps.step = 'any'; input = React.createElement('input', fieldProps);</span>
 <span class="s2">            } else {</span>
 <span class="s2">                fieldProps.type = 'text'; input = React.createElement('input', fieldProps);</span>
@@ -491,10 +492,17 @@
 <span class="sd">    propagate(changedVariable, newValue, formData) {</span>
 <span class="sd">        // Use a fixed-point iteration over all functions to handle cycles.</span>
 <span class="sd">        const newFormData = {...formData, [changedVariable]: newValue};</span>
+<span class="sd">        // What the edit reaches; the rest keeps its value, which may be an earlier edit.</span>
+<span class="sd">        const reached = new Set([changedVariable]);</span>
+<span class="sd">        for (const variable of reached) {</span>
+<span class="sd">            (this.reverseMesh[variable] || []).forEach(name =&gt; reached.add(name));</span>
+<span class="sd">        }</span>
 <span class="sd">        const maxIter = 50;</span>
 <span class="sd">        for (let iter = 0; iter &lt; maxIter; ++iter) {</span>
 <span class="sd">            let anyChange = false;</span>
 <span class="sd">            for (const funcName of Object.keys(this.mesh)) {</span>
+<span class="sd">                // A field without a value yet is computed in any case.</span>
+<span class="sd">                if (!reached.has(funcName) &amp;&amp; formData[funcName] !== undefined) continue;</span>
 <span class="sd">                try {</span>
 <span class="sd">                    const args = this.mesh[funcName] || [];</span>
 <span class="sd">                    const argValues = args.map(arg =&gt; newFormData[arg]);</span>
@@ -622,17 +630,20 @@
 
 <span class="s2">    const formConfig = </span><span class="si">%s</span><span class="s2">;</span>
 
+<span class="s2">    var shownData = </span><span class="si">{}</span><span class="s2">;  // the data of the form as it is drawn</span>
+
 <span class="s2">    var onChange = function(e) {</span>
 <span class="s2">        try {</span>
 <span class="s2">            var formData = e &amp;&amp; e.formData ? e.formData : </span><span class="si">{}</span><span class="s2">;</span>
-<span class="s2">            Object.keys(formData).forEach(function(key) {</span>
-<span class="s2">                if (meshPropagator.reverseMesh &amp;&amp; meshPropagator.reverseMesh[key]) {</span>
-<span class="s2">                    var newFormData = meshPropagator.propagate(key, formData[key], formData);</span>
-<span class="s2">                    if (JSON.stringify(newFormData) !== JSON.stringify(formData)) {</span>
-<span class="s2">                        renderForm(newFormData);</span>
-<span class="s2">                    }</span>
-<span class="s2">                }</span>
+<span class="s2">            // Only what differs from the drawn form was edited: the other fields hold old values.</span>
+<span class="s2">            var edited = Object.keys(Object.assign(</span><span class="si">{}</span><span class="s2">, shownData, formData)).filter(function(key) {</span>
+<span class="s2">                return JSON.stringify(formData[key]) !== JSON.stringify(shownData[key]);</span>
 <span class="s2">            });</span>
+<span class="s2">            if (!edited.length) return;</span>
+<span class="s2">            renderForm(edited.reduce(function(data, key) {</span>
+<span class="s2">                // A field that was emptied has no value to compute the others from.</span>
+<span class="s2">                return data[key] === undefined ? data : meshPropagator.propagate(key, data[key], data);</span>
+<span class="s2">            }, formData));</span>
 <span class="s2">        } catch (error) {</span>
 <span class="s2">            console.error('Error in onChange:', error);</span>
 <span class="s2">        }</span>
@@ -640,6 +651,7 @@
 
 <span class="s2">    function renderForm(formData) {</span>
 <span class="s2">        formData = typeof formData === 'undefined' ? formConfig.formData : formData;</span>
+<span class="s2">        shownData = formData || </span><span class="si">{}</span><span class="s2">;</span>
 <span class="s2">        try {</span>
 <span class="s2">            var element = React.createElement(FormComponent, {</span>
 <span class="s2">                schema: formConfig.schema,</span>
@@ -722,7 +734,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=f5b15773"></script>
+</div><script src="../../../_static/documentation_options.js?v=5cf12315"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

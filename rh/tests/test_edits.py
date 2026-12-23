@@ -38,9 +38,26 @@ def test_edits_of_one_field_after_the_other(tmp_path):
     assert _after(tmp_path, CURRENCIES, {"eur": 1, "usd": 2}, *edits) == {"eur": 4, "usd": 8}
 
 
-def test_a_chain_is_followed_to_its_end(tmp_path):
+def test_an_edit_reaches_all_that_depends_on_it(tmp_path):
     start = {"a": 1, "b": 2, "c": 20}
     assert _after(tmp_path, CHAIN, start, ["a", 4]) == {"a": 4, "b": 5, "c": 50}
+    diamond = ({"b": ["a"], "c": ["a", "b"]}, {"b": "return a + 1;", "c": "return a + b;"})
+    assert _after(tmp_path, diamond, {"a": 1, "b": 2, "c": 3}, ["a", 4]) == {"a": 4, "b": 5, "c": 9}
+
+
+def test_an_edit_outlives_the_next_one_elsewhere(tmp_path):
+    start = {"a": 1, "b": 2, "c": 20}
+    assert _after(tmp_path, CHAIN, start, ["b", 7], ["c", 5]) == {"a": 1, "b": 7, "c": 5}
+    two = ({"x": ["a"], "y": ["b"]}, {"x": "return a * 2;", "y": "return b * 2;"})
+    shown = _after(tmp_path, two, {"a": 1, "b": 1, "x": 2}, ["x", 50], ["b", 4])
+    assert shown == {"a": 1, "b": 4, "x": 50, "y": 8}
+
+
+def test_a_field_emptied_in_the_built_in_form_is_no_zero(tmp_path):
+    typed = {"typed": ""}
+    assert _after(tmp_path, CURRENCIES, {"eur": 1.5, "usd": 3.0}, ["eur", typed]) == {"usd": 3}
+    typed = {"typed": "2.5"}
+    assert _after(tmp_path, CURRENCIES, {"eur": 1.5, "usd": 3.0}, ["eur", typed]) == {"eur": 2.5, "usd": 5}
 
 
 @pytest.mark.parametrize("field, expected", [("b", (1, 7, 70)), ("c", (1, 2, 7))])
@@ -50,8 +67,8 @@ def test_a_computed_field_that_is_edited_keeps_its_value(tmp_path, field, expect
 
 
 def test_a_field_nothing_depends_on_shows_its_edit(tmp_path):
-    shown = _after(tmp_path, CHAIN, {"a": 1, "b": 2, "c": 20, "note": "x"}, ["note", "y"])
-    assert shown == {"a": 1, "b": 2, "c": 20, "note": "y"}
+    mesh = ({"total": ["price"]}, {"total": "return price * 2;"})
+    assert _after(tmp_path, mesh, {"price": 1, "total": 2}, ["total", 9]) == {"price": 1, "total": 9}
 
 
 def test_a_field_can_be_emptied(tmp_path):

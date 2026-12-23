@@ -106,7 +106,8 @@ class HTMLGenerator:
         function createField(key, fieldSchema, value) {
             const fieldProps = { id: key, name: key, value: value === undefined ? '' : value, onChange: function(e) {
                 const newData = Object.assign({}, formData);
-                const newValue = fieldSchema && fieldSchema.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value;
+                const isNumber = fieldSchema && fieldSchema.type === 'number';
+                const newValue = !isNumber ? e.target.value : e.target.value === '' ? undefined : parseFloat(e.target.value) || 0;
                 newData[key] = newValue;
                 if (onChange) onChange({formData: newData});
             }};
@@ -232,10 +233,17 @@ class HTMLGenerator:
     propagate(changedVariable, newValue, formData) {
         // Use a fixed-point iteration over all functions to handle cycles.
         const newFormData = {...formData, [changedVariable]: newValue};
+        // What the edit reaches; the rest keeps its value, which may be an earlier edit.
+        const reached = new Set([changedVariable]);
+        for (const variable of reached) {
+            (this.reverseMesh[variable] || []).forEach(name => reached.add(name));
+        }
         const maxIter = 50;
         for (let iter = 0; iter < maxIter; ++iter) {
             let anyChange = false;
             for (const funcName of Object.keys(this.mesh)) {
+                // A field without a value yet is computed in any case.
+                if (!reached.has(funcName) && newFormData[funcName] !== undefined) continue;
                 try {
                     const args = this.mesh[funcName] || [];
                     const argValues = args.map(arg => newFormData[arg]);

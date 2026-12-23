@@ -285,6 +285,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Initialize the mesh after construction."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parse_mesh</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh_spec</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_build_dir</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_output_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">app_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Get the output directory for the app.</span>
@@ -554,6 +555,7 @@
 
         <span class="n">app_file</span> <span class="o">=</span> <span class="n">output_path</span> <span class="o">/</span> <span class="s2">"index.html"</span>
         <span class="n">app_file</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">html_content</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_build_dir</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_path</span><span class="o">.</span><span class="n">absolute</span><span class="p">())</span>
 
         <span class="k">if</span> <span class="n">serve</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">output_dir</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">)</span>
@@ -567,13 +569,14 @@
 <span class="w">        </span><span class="sd">"""Serve the app locally for development.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            directory: Directory to serve (if not provided, uses output_dir logic)</span>
+<span class="sd">            directory: Directory to serve (if not provided, the one of the last</span>
+<span class="sd">                build_app, else output_dir, else the default app's)</span>
 <span class="sd">            port: Port to serve on</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">serve_directory</span>
 
         <span class="k">if</span> <span class="n">directory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">directory</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_output_dir</span><span class="p">()</span>
+            <span class="n">directory</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last_build_dir</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_output_dir</span><span class="p">()</span>
 
         <span class="n">serve_directory</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">)</span></div>
 </div>

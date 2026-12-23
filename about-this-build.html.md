@@ -1,17 +1,19 @@
 # About this build
 
-This documentation was built on **2026-12-22 21:05 UTC** from commit 377f0dc on branch master, for **rh 0.0.22** (from pyproject.toml).
+This documentation was built on **2026-12-23 12:39 UTC** from commit d17d9c7 on branch master, for **rh 0.0.22** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install rh` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 377f0dc8cd5d9d676ccc00cd7d5ef9bbade999f8 |
+| Commit              | d17d9c7fca3575f262f306870c86e53221b362f8 |
 | Branch              | master                                   |
-| Tags at this commit | 0.0.22                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/i2mint/rh             |
 
@@ -20,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/rh                                                                     |
-| Run          | 51169061583                                                                   |
+| Run          | 51333972106                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 136e9e6442e5c538bee160c905d3e217c7adfdd3 (in the history of the built commit) |
+| Event commit | d17d9c7fca3575f262f306870c86e53221b362f8 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.22, the same as the documented version.
+Latest release: 0.0.23, newer than the documented version (0.0.22).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/rh && cd rh
-git checkout 377f0dc8cd5d9d676ccc00cd7d5ef9bbade999f8
+git checkout d17d9c7fca3575f262f306870c86e53221b362f8
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

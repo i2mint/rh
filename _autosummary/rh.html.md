@@ -64,7 +64,8 @@ This is the key method - everything downstream uses only this config.
 Serve the app locally for development.
 
 * **Parameters:**
-  * **directory** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Directory to serve (if not provided, uses output_dir logic)
+  * **directory** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Directory to serve (if not provided, the one of the last
+    build_app, else output_dir, else the default app’s)
   * **port** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Port to serve on
 
 ### rh.run(\*args, \*\*kwargs)

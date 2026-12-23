@@ -104,9 +104,9 @@ class HTMLGenerator:
         const uiSchema = props.uiSchema || {};
 
         function createField(key, fieldSchema, value) {
+            const isNumber = fieldSchema && ['number', 'integer'].includes(fieldSchema.type);
             const fieldProps = { id: key, name: key, value: value === undefined ? '' : value, onChange: function(e) {
                 const newData = Object.assign({}, formData);
-                const isNumber = fieldSchema && ['number', 'integer'].includes(fieldSchema.type);
                 const newValue = !isNumber ? e.target.value : e.target.value === '' ? undefined : parseFloat(e.target.value) || 0;
                 newData[key] = newValue;
                 if (onChange) onChange({formData: newData});
@@ -127,7 +127,7 @@ class HTMLGenerator:
             let input;
             if (widget === 'range') {
                 input = React.createElement('input', Object.assign({}, fieldProps, { type: 'range', min: uiOptions.minimum || 0, max: uiOptions.maximum || 100, className: 'form-range' }));
-            } else if (fieldSchema && fieldSchema.type === 'number') {
+            } else if (isNumber) {
                 fieldProps.type = 'number'; fieldProps.step = 'any'; input = React.createElement('input', fieldProps);
             } else {
                 fieldProps.type = 'text'; input = React.createElement('input', fieldProps);

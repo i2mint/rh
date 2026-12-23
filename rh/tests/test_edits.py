@@ -62,7 +62,9 @@ def test_a_field_without_a_value_settles_in_any_order(tmp_path):
 
 def test_whole_numbers_typed_in_the_built_in_form_are_numbers(tmp_path):
     start = {"a": 1, "b": 2, "c": 20}
-    assert _after(tmp_path, CHAIN, start, ["a", {"typed": "4"}]) == {"a": 4, "b": 5, "c": 50}
+    for typed, a in ("4", 4), ("-5", -5), ("42", 42):
+        shown = _after(tmp_path, CHAIN, start, ["a", {"typed": typed}])
+        assert shown == {"a": a, "b": a + 1, "c": (a + 1) * 10}
     assert _after(tmp_path, CURRENCIES, {"eur": 1, "usd": 2}, ["eur", {"typed": ""}]) == {"usd": 2}
 
 

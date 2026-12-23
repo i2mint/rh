@@ -15,17 +15,26 @@ global.ReactDOM = { render: (element) => drawn.push(element.props) };
 console.log = console.warn = () => {};
 console.error = (...args) => errors.push(args.join(' '));
 
-function typeInto(element, field, text) {
-    if (!element || !element.props) return;
-    if (element.type === 'input' && element.props.name === field) element.props.onChange({ target: { value: text } });
-    else element.children.forEach((child) => typeInto(child, field, text));
+function findInput(element, field) {
+    if (!element || !element.props) return undefined;
+    if (element.type === 'input' && element.props.name === field) return element.props;
+    return element.children.map((child) => findInput(child, field)).find(Boolean);
+}
+
+// Key by key: a text input is drawn again after each one. A number input keeps what is typed.
+function typeInto(field, text) {
+    const input = () => findInput(window.SimpleFormComponent(drawn[drawn.length - 1]), field);
+    const enter = (value) => input().onChange({ target: { value } });
+    if (input().type === 'number' || !text) return enter(text);
+    enter('');
+    for (const key of text) enter(String(input().value) + key);
 }
 
 for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInThisContext(script);
 for (const [field, value] of edits) {
     const form = drawn[drawn.length - 1];
     if (value && value.typed !== undefined) {
-        typeInto(window.SimpleFormComponent(form), field, value.typed);
+        typeInto(field, value.typed);
         continue;
     }
     const formData = { ...form.formData, [field]: value };
